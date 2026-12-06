@@ -1,14 +1,19 @@
-import app from './app.js'
-import env from './config/env.js'
+import app from "./app.js";
+import env from "./config/env.js";
+import pool from "./config/db.js";
 
 const startServer = async () => {
-    try{
-        app.listen(env.PORT, () => {
-            console.log('Server is running...')
-        })
-    }catch(e){
-        console.log('Sever startup failed: ',e.message)
-    }
-}
+  try {
+    const connection = await pool.getConnection();
+    console.log("TiDB connected successfully!");
+    connection.release();
+    app.listen(env.PORT, () => {
+      console.log("Server is running...");
+    });
+  } catch (error) {
+    console.error("Database connection failed:", error.message);
+    process.exit(1);
+  }
+};
 
-startServer()
+startServer();
