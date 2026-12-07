@@ -32,19 +32,26 @@ export default function Hero() {
       </div>
 
       <svg
-        className="absolute bottom-0 left-0 z-10 w-full h-[110px] md:h-[150px]"
-        viewBox="0 0 1440 156"
+        className="pointer-events-none absolute bottom-0 left-0 z-10 h-[19%] min-h-[110px] w-full"
+        viewBox="0 0 1672 160"
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
       >
+        {/* gold crescent: thick on the left, tapers to a point */}
         <path
-          d="M0 4 C 120 -6, 300 12, 440 47 C 300 44, 150 40, 0 40 Z"
+          d="M0 6 C 150 -2, 380 20, 536 67 L0 67 Z"
           fill="#f2b632"
         />
-        
+
+        {/* navy body: its top edge continues from the gold's lower edge */}
         <path
-          d="M0 40 C 150 40, 300 44, 440 47 C 620 52, 700 100, 947 118 C 1150 130, 1320 90, 1440 53 L1440 156 L0 156 Z"
-          fill="#04204f"
+          d="M0 44
+       C 220 44, 440 50, 620 78
+       C 800 106, 900 124, 1080 124
+       C 1300 124, 1500 92, 1672 56
+       L1672 160 L0 160 Z"
+          fill="#031a42"
         />
       </svg>
     </section>
