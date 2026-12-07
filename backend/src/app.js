@@ -1,16 +1,22 @@
-import express from 'express'
-import cors from 'cors'
+import express from "express";
+import cors from "cors";
+import env from "./config/env.js";
+import authRoutes from "./routes/auth.route.js";
+import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 
-const app = express()
+const app = express();
 
-app.use(express.json())
-app.use(cors())
+app.use(express.json());
 
-app.get('/', (req, res) => {
-    return res.status(200).json({
-        success: true,
-        message: 'Home page'
-    })
-})
+app.use(
+  cors({
+    origin: env.CLIENT_URL,
+    credentials: true,
+  }),
+);
+
+app.use("/api/auth", authRoutes);
+
+app.use(errorMiddleware);
 
 export default app;
