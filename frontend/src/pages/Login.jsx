@@ -64,7 +64,7 @@ export const Login = () => {
         onSubmit: async (values, { resetForm }) => {
             try {
                 const response = await fetch(
-                    'http://localhost:3000/api/auth/admin/login',
+                    `http://localhost:3000/api/auth/${values.role}/login`,
                     {
                         method: 'POST',
                         headers: {

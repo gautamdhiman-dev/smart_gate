@@ -1,4 +1,6 @@
-import { adminLogin } from "./auth.controller.js";
+import { adminLogin, studentLogin, teacherLogin } from "./auth.controller.js";
 export default {
-    adminLogin
-}
+  adminLogin,
+  studentLogin,
+  teacherLogin,
+};
