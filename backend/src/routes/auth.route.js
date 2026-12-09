@@ -4,6 +4,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = express.Router();
 
-router.post('/admin/login', asyncHandler(controllers.adminLogin));
+router.post("/admin/login", asyncHandler(controllers.adminLogin));
+router.post("/student/login", asyncHandler(controllers.studentLogin));
+router.post("/teacher/login", asyncHandler(controllers.teacherLogin))
 
 export default router;
