@@ -4,6 +4,7 @@ import * as Yup from "yup";
 import { ToastContainer, toast } from 'react-toastify';
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import {
     User,
     Mail,
@@ -53,6 +54,7 @@ function Field({ icon: Icon, error, children }) {
 export const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate()
+    const { login } = useAuth();
 
     const formik = useFormik({
         initialValues: {
@@ -67,6 +69,7 @@ export const Login = () => {
                     `http://localhost:3000/api/auth/${values.role}/login`,
                     {
                         method: 'POST',
+                        credentials: 'include',
                         headers: {
                             'Content-Type': 'application/json'
                         },
@@ -78,13 +81,24 @@ export const Login = () => {
                 console.log(data)
 
                 if (!data.success) {
-                    toast.error(data.message)
+                    toast.error(data.message);
                 } else {
-                    toast.success(data.message)
-                    resetForm()
+                    toast.success(data.message);
+
+                    login(data.user);
+
+                    resetForm();
+
+                    const profileRoutes = {
+                        HOD: "/admin/profile",
+                        DIRECTOR: "/admin/profile",
+                        teacher: "/teacher/profile",
+                        student: "/student/profile"
+                    };
+
                     setTimeout(() => {
-                        navigate('/profile')
-                    }, 2000);
+                        navigate(profileRoutes[data.user.role]);
+                    }, 1500);
                 }
             } catch (e) {
                 console.log(e)
@@ -106,7 +120,7 @@ export const Login = () => {
                     left: "50%",
                 }}
             />
-            <main className="flex min-h-screen flex-col items-center justify-center bg-[#04204f] px-4 py-8">
+            <main className="flex min-h-[calc(100vh-88px)] sm:min-h-[calc(100vh-104px)] flex-col items-center justify-center bg-[#04204f] px-4 py-4 sm:py-6">
                 <div className="flex items-center gap-4">
                     <img
                         src={logo}
