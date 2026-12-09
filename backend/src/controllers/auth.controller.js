@@ -5,6 +5,7 @@ import env from "../config/env.js";
 
 export const adminLogin = async (req, res) => {
   const { email, password } = req.body;
+  console.log(req.body) // getting role, email and password from frontend
   //validating email and password
   if (!email || !password) {
     return res.status(400).json({

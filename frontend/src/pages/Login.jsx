@@ -3,6 +3,7 @@ import { useFormik } from "formik";
 import * as Yup from "yup";
 import { ToastContainer, toast } from 'react-toastify';
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
     User,
     Mail,
@@ -51,6 +52,7 @@ function Field({ icon: Icon, error, children }) {
 
 export const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
+    const navigate = useNavigate()
 
     const formik = useFormik({
         initialValues: {
@@ -62,7 +64,7 @@ export const Login = () => {
         onSubmit: async (values, { resetForm }) => {
             try {
                 const response = await fetch(
-                    'http://localhost:5000/api/login',
+                    'http://localhost:3000/api/auth/admin/login',
                     {
                         method: 'POST',
                         headers: {
@@ -73,6 +75,7 @@ export const Login = () => {
                 )
 
                 const data = await response.json()
+                console.log(data)
 
                 if (!data.success) {
                     toast.error(data.message)
