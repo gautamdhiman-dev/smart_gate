@@ -6,15 +6,13 @@ import {
   Users,
   DoorOpen,
   Settings,
+  CalendarDays,
   LogOut,
   ChevronRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-/*
-  Admin menu. Change the `to` paths to match your routes.
-  An item with `children` becomes an expandable group (the chevron rotates).
-*/
+// admin route paths
 export const ADMIN_MENU = [
   { label: "Profile", to: "/admin/profile", icon: User },
   { label: "Dashboard", to: "/admin/dashboard", icon: BarChart3 },
@@ -37,20 +35,18 @@ export const ADMIN_MENU = [
   { label: "Settings", to: "/admin/settings", icon: Settings },
 ];
 
+// student route paths
+export const STUDENT_MENU = [
+  { label: "Profile", to: "/student/profile", icon: User },
+  { label: "Dashboard", to: "/student/dashboard", icon: BarChart3 },
+  { label: "Attendance", to: "/student/attendance", icon: CalendarDays },
+];
+
 const itemBase =
   "flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left text-[15px] font-medium transition-colors";
 
-/*
-  Props:
-  - items:      menu array (defaults to ADMIN_MENU)
-  - showLogout: show the Logout button (default true)
-  - className:  extra classes for the outer wrapper
-*/
-export const Sidebar = ({
-  items = ADMIN_MENU,
-  showLogout = true,
-  className = "",
-}) => {
+
+export const Sidebar = ({ items = [], showLogout = true, className = "" }) => {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -70,7 +66,7 @@ export const Sidebar = ({
 
   return (
     <div
-      className={`relative flex h-full flex-col overflow-hidden bg-[#04204f] ${className}`}
+      className={`relative flex h-full min-h-[420px] flex-col overflow-hidden bg-[#04204f] ${className}`}
     >
       <nav className="flex flex-col gap-1.5 p-3 pt-6">
         {items.map(({ label, to, icon: Icon, children }) => {

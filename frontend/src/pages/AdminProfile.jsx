@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import {
-  User,
   Mail,
   Phone,
   BarChart3,
@@ -14,9 +13,10 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { Sidebar } from "../components/Sidebar";
+import { Sidebar, ADMIN_MENU } from '../components/Sidebar';
+import { UserInfoCard } from '../components/UserInfoCard';
 
-// routes to match with path
+// access path for admin routes
 const QUICK_STATS = [
   { label: "Add Students", to: "/admin/students/add", icon: Users },
   { label: "Add Teachers", to: "/admin/teachers/add", icon: Presentation },
@@ -29,6 +29,11 @@ const SETTINGS = [
   { label: "Account Settings", to: "/admin/settings/account", icon: Info },
 ];
 
+const ROLE_LABELS = {
+  HOD: "Head of Department",
+  DIRECTOR: "Director",
+};
+
 const Card = ({ className = "", children }) => (
   <section
     className={`rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}
@@ -37,57 +42,23 @@ const Card = ({ className = "", children }) => (
   </section>
 );
 
-
 const ProfileContent = () => {
   const { user } = useAuth();
 
   const name = user?.name || "Admin";
-  const role = user?.role || "Super Administrator";
-  const email = user?.email || "—";
-  const phone = user?.phone || "—";
+  const role =
+    ROLE_LABELS[String(user?.role).toUpperCase()] || "Administrator";
 
   return (
     <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start lg:p-8">
-      {/* Profile card */}
-      <Card className="p-6">
-        <div className="flex flex-col items-center">
-          <div className="flex h-44 w-44 items-center justify-center rounded-full border-[6px] border-[#f2b632] bg-[#04204f]">
-            <User
-              size={96}
-              fill="white"
-              strokeWidth={0}
-              className="text-white"
-              aria-hidden="true"
-            />
-          </div>
-
-          <h1 className="mt-5 text-2xl font-bold text-[#04204f]">{name}</h1>
-          <p className="mt-1 text-base font-medium text-[#04204f]">{role}</p>
-        </div>
-
-        <hr className="my-5 border-slate-200" />
-
-        <ul className="space-y-3 px-2 text-[#04204f]">
-          <li className="flex items-center gap-4">
-            <Mail
-              size={22}
-              fill="currentColor"
-              stroke="white"
-              className="shrink-0"
-            />
-            <span className="break-all text-base">{email}</span>
-          </li>
-          <li className="flex items-center gap-4">
-            <Phone
-              size={22}
-              fill="currentColor"
-              strokeWidth={0}
-              className="shrink-0"
-            />
-            <span className="text-base">{phone}</span>
-          </li>
-        </ul>
-      </Card>
+      <UserInfoCard
+        name={name}
+        subtitle={role}
+        details={[
+          { icon: Mail, text: user?.email || "—" },
+          { icon: Phone, text: user?.phone || "—" },
+        ]}
+      />
 
       <div className="flex flex-col gap-6">
         {/* Quick stats */}
@@ -153,12 +124,11 @@ const ProfileContent = () => {
   );
 };
 
-
 export const AdminProfile = () => {
   return (
     <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
       <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-        <Sidebar />
+        <Sidebar items={ADMIN_MENU} />
       </aside>
 
       <main className="min-w-0 flex-1">
