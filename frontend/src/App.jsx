@@ -4,7 +4,7 @@ import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { ForgotPass } from "./pages/ForgotPass";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import { AdminProfile } from "./pages/AdminProfile";
+import { AdminLayout } from "./pages/AdminLayout";
 import { TeacherProfile } from "./pages/TeacherProfile";
 import { StudentProfile } from "./pages/StudentProfile";
 
@@ -19,11 +19,11 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPass />} />
 
         <Route
-          path="/admin/profile"
+          path="/admin/*"
           element={
-            <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
-              <AdminProfile />
-            </ProtectedRoute>
+            // <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
+              <AdminLayout />
+            // </ProtectedRoute>
           }
         />
 

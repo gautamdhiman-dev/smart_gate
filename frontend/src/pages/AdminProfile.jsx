@@ -13,7 +13,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { Sidebar, ADMIN_MENU } from '../components/Sidebar';
 import { UserInfoCard } from '../components/UserInfoCard';
 
 // access path for admin routes
@@ -42,12 +41,11 @@ const Card = ({ className = "", children }) => (
   </section>
 );
 
-const ProfileContent = () => {
+export const AdminProfile = ({ onNavigate }) => {
   const { user } = useAuth();
 
   const name = user?.name || "Admin";
-  const role =
-    ROLE_LABELS[String(user?.role).toUpperCase()] || "Administrator";
+  const role = ROLE_LABELS[String(user?.role).toUpperCase()] || "Administrator";
 
   return (
     <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:items-start lg:p-8">
@@ -69,26 +67,40 @@ const ProfileContent = () => {
           </h2>
 
           <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            {QUICK_STATS.map(({ label, to, icon: Icon }) => (
-              <Link
-                key={label}
-                to={to}
-                className="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-[#f2b632] hover:shadow-md"
-              >
-                <span className="flex h-16 w-16 items-center justify-center self-center rounded-full bg-slate-100 text-[#04204f]">
-                  <Icon size={32} fill="currentColor" strokeWidth={1.5} />
-                </span>
+            {
+              QUICK_STATS.map(({ label, icon: Icon }) => {
 
-                <span className="mt-4 flex items-end justify-between gap-2">
-                  <span className="text-base font-semibold leading-snug text-[#04204f]">
-                    {label}
-                  </span>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#04204f] text-white transition group-hover:bg-[#f2b632] group-hover:text-[#04204f]">
-                    <ArrowRight size={18} />
-                  </span>
-                </span>
-              </Link>
-            ))}
+                // Label ke basis par page identify karenge
+                const page = {
+                  "Add Students": "addStudents",
+                  "Add Teachers": "addTeachers",
+                  "Dashboard": "dashboard",
+                  "Other Features": "settings",
+                }[label];
+
+                return (
+                  <button
+                    key={label}
+                    onClick={() => onNavigate(page)}
+                    className="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#f2b632] hover:shadow-md"
+                  >
+                    <span className="flex h-16 w-16 items-center justify-center self-center rounded-full bg-slate-100 text-[#04204f]">
+                      <Icon size={32} fill="currentColor" strokeWidth={1.5} />
+                    </span>
+
+                    <span className="mt-4 flex items-end justify-between gap-2">
+                      <span className="text-base font-semibold leading-snug text-[#04204f]">
+                        {label}
+                      </span>
+
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#04204f] text-white transition group-hover:bg-[#f2b632] group-hover:text-[#04204f]">
+                        <ArrowRight size={18} />
+                      </span>
+                    </span>
+                  </button>
+                );
+              })
+            }
           </div>
         </Card>
 
@@ -120,20 +132,6 @@ const ProfileContent = () => {
           </ul>
         </Card>
       </div>
-    </div>
-  );
-};
-
-export const AdminProfile = () => {
-  return (
-    <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
-      <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-        <Sidebar items={ADMIN_MENU} />
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <ProfileContent />
-      </main>
     </div>
   );
 };

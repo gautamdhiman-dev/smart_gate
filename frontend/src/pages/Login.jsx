@@ -92,8 +92,8 @@ export const Login = () => {
                     const profileRoutes = {
                         HOD: "/admin/profile",
                         DIRECTOR: "/admin/profile",
-                        teacher: "/teacher/profile",
-                        student: "/student/profile"
+                        TEACHER: "/teacher/profile",
+                        STUDENT: "/student/profile"
                     };
 
                     setTimeout(() => {
