@@ -1,0 +1,160 @@
+import * as XLSX from "xlsx";
+
+const requiredColumns = [
+  "roll_number",
+  "name",
+  "email",
+  "phone",
+  "department_code",
+  "semester",
+  "section",
+  "distance_from_college_km",
+];
+
+export const uploadStudents = (req, res) => {
+  // file uploaded or not
+  if (!req.file) {
+    return res.status(400).json({
+      success: false,
+      message: "Please upload an Excel file",
+    });
+  }
+
+  //read excel file
+  const workbook = XLSX.read(req.file.buffer, {
+    type: "buffer",
+  });
+
+  const firstSheet = workbook.SheetNames[0];
+  if (!firstSheet) {
+    return res.status(400).json({
+      success: false,
+      message: "Excel file is empty",
+    });
+  }
+
+  const worksheet = workbook.Sheets[firstSheet];
+
+  //converting excel into json
+  const rows = XLSX.utils.sheet_to_json(worksheet, {
+    header: 1,
+    raw: false,
+    defval: "",
+  });
+
+  if (rows.length < 2) {
+    return res.status(400).json({
+      success: false,
+      message: "Excel file has no student records",
+    });
+  }
+
+  // validate excel headers
+  const headers = rows[0].map((header) => {
+    return String(header).trim().toLowerCase();
+  });
+
+  const missingCols = requiredColumns.filter((col) => {
+    return !headers.includes(col);
+  });
+
+  if (missingCols.length > 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid Excel format",
+      missingCols,
+    });
+  }
+
+  // validate individual record
+  const validStudents = [];
+  const invalidStudents = [];
+
+  const seenRollNumbers = new Set();
+  const seenEmails = new Set();
+
+  rows.slice(1).forEach((row, index) => {
+    const student = {};
+    //mapping excel col to student field
+    headers.forEach((header, colIndex) => {
+      student[header] = String(row[colIndex] ?? "").trim();
+    });
+    //skip empty rows
+    if (!Object.values(student).some((value) => value !== "")) {
+      return;
+    }
+
+    const errors = [];
+
+    // filed validation
+    for (const col of requiredColumns) {
+      if (!student[col]) {
+        errors.push(`${col} is required`);
+      }
+    }
+
+    //email validation
+    if (student.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(student.email)) {
+      errors.push("Invalid email format");
+    }
+
+    //semester validation
+    const semester = Number(student.semester);
+    if (student.semester && (!Number.isInteger(semester) || semester < 1)) {
+      errors.push("Invalid Semester");
+    }
+
+    //distance validation
+    const distance = Number(student.distance_from_college_km);
+    if (
+      student.distance_from_college_km &&
+      (!Number.isFinite(distance) || distance < 0)
+    ) {
+      errors.push("Invalid distance");
+    }
+
+    //duplicate validation
+    const rollNumber = student.roll_number;
+    const email = student.email.toLowerCase();
+
+    if (rollNumber && seenRollNumbers.has(rollNumber)) {
+      errors.push("Duplicate roll number in Excel");
+    }
+    if (email && seenEmails.has(email)) {
+      errors.push("Duplicate email in Excel");
+    }
+
+    if (rollNumber) seenRollNumbers.add(rollNumber);
+    if (email) seenEmails.add(email);
+
+    // add valid or invalid records
+    const record = {
+      row_number: index + 2,
+      ...student,
+      semester,
+      distance_from_college_km: distance,
+    };
+
+    if (errors.length > 0) {
+      invalidStudents.push({
+        ...record,
+        errors,
+      });
+    } else {
+      validStudents.push(record);
+    }
+  });
+
+  //return preview
+  return res.status(200).json({
+    success: true,
+    message: "Excel file processed successfully",
+    summary: {
+      total_rows: validStudents.length + invalidStudents.length,
+      valid_count: validStudents.length,
+      invalid_count: invalidStudents.length,
+    },
+    validStudents,
+    invalidStudents,
+  });
+};
