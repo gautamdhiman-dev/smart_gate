@@ -1,0 +1,18 @@
+import express from "express";
+import { upload } from "../middlewares/uploadMiddleware.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import controllers from "../controllers/index.js";
+import { authMiddleware } from "../middlewares/authMiddleware.js";
+import { authorizeAdmin } from "../middlewares/authorizeAdmin.js";
+
+const router = express.Router();
+
+router.post(
+  "/bulk-upload",
+  authMiddleware,
+  authorizeAdmin,
+  upload.single("file"),
+  asyncHandler(controllers.uploadStudents),
+);
+
+export default router;
