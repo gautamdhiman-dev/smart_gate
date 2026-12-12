@@ -1,8 +1,10 @@
-import { adminLogin, studentLogin, teacherLogin } from "./auth.controller.js";
-import { uploadStudents } from "./student.controller.js";
+import { adminLogin, studentLogin, teacherLogin, checkMe } from "./auth.controller.js";
+import { uploadStudents, insertStudents } from "./student.controller.js";
 export default {
   adminLogin,
   studentLogin,
   teacherLogin,
-  uploadStudents
+  uploadStudents,
+  insertStudents,
+  checkMe
 };
