@@ -183,8 +183,9 @@ export const AddMembers = ({
                     left: "60%",
                 }}
             />
+            {
 
-            {showValidation ? (
+            showValidation ? (
                 <MembersValidation
                     validStudents={validStudents}
                     invalidStudents={invalidStudents}
@@ -193,8 +194,7 @@ export const AddMembers = ({
                     onConfirmInsert={handleConfirmInsert}
                     loading={loading}
                 />
-            ) :
-                showPreview ? (
+            ) : showPreview ? (
                     <MembersPreview
                         data={excelData}
                         memberType={memberType}
@@ -331,7 +331,8 @@ export const AddMembers = ({
                         </section>
 
                     </div>
-                )}
+                )
+            }
         </>
     );
 };
