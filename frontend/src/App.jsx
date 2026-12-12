@@ -21,9 +21,9 @@ function App() {
         <Route
           path="/admin/*"
           element={
-            // <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
+             <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
               <AdminLayout />
-            // </ProtectedRoute>
+             </ProtectedRoute>
           }
         />
 

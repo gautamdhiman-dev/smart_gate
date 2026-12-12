@@ -65,7 +65,7 @@ export const AddMembers = ({
             setShowPreview(true);
 
         } catch (error) {
-            toast.error("Unable to read Excel file!");
+            toast.error("Unable to read Excel file!", error);
         }
     };
 

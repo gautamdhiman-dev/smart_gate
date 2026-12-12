@@ -43,7 +43,9 @@ export const adminLogin = async (req, res) => {
 
   const token = jwt.sign(
     {
-      userId: admin.admin_id,
+      id: admin.admin_id,
+      name: admin.name,
+      email: admin.email,
       role: admin.role,
       userType: "ADMIN",
     },
@@ -134,7 +136,16 @@ export const studentLogin = async (req, res) => {
   //jwt token generation
   const token = jwt.sign(
     {
-      userId: student.student_id,
+      id: student.student_id,
+      rollNumber: student.roll_number,
+      name: student.name,
+      email: student.email,
+      phone: student.phone,
+      department: student.department_name,
+      departmentCode: student.department_code,
+      semester: student.semester,
+      section: student.section,
+      distanceFromCollege: student.distance_from_college_km,
       role: "STUDENT",
     },
     env.JWT_SECRET,
@@ -210,7 +221,9 @@ export const teacherLogin = async (req, res) => {
   //jwt token creation
   const token = jwt.sign(
     {
-      userId: teacher.teacher_id,
+      id: teacher.teacher_id,
+      name: teacher.name,
+      email: teacher.email,
       role: "TEACHER",
     },
     env.JWT_SECRET,
@@ -235,5 +248,12 @@ export const teacherLogin = async (req, res) => {
       email: teacher.email,
       role: "TEACHER",
     },
+  });
+};
+
+export const checkMe = (req, res) => {
+  return res.status(200).json({
+    success: true,
+    user: req.user,
   });
 };
