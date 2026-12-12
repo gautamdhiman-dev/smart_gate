@@ -95,7 +95,7 @@ export const MembersPreview = ({
                         className="flex items-center gap-2 rounded-lg bg-[#04204f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0b316c] disabled:cursor-not-allowed disabled:opacity-60 sm:px-8"
                     >
                         <Upload size={18} />
-                        {loading ? "Uploading..." : "Confirm & Upload"}
+                        {loading ? "Uploading..." : "Upload"}
                     </button>
 
                 </div>
