@@ -1,4 +1,3 @@
-
 import { ToastContainer, toast } from 'react-toastify';
 import { useRef, useState } from "react";
 import axios from "axios";
@@ -183,9 +182,7 @@ export const AddMembers = ({
                     left: "60%",
                 }}
             />
-            {
-
-            showValidation ? (
+            {showValidation ? (
                 <MembersValidation
                     validStudents={validStudents}
                     invalidStudents={invalidStudents}
@@ -195,144 +192,143 @@ export const AddMembers = ({
                     loading={loading}
                 />
             ) : showPreview ? (
-                    <MembersPreview
-                        data={excelData}
-                        memberType={memberType}
-                        onBack={() => setShowPreview(false)}
-                        onConfirm={handleConfirm}
-                        loading={loading}
-                    />
-                ) : (
+                <MembersPreview
+                    data={excelData}
+                    memberType={memberType}
+                    onBack={() => setShowPreview(false)}
+                    onConfirm={handleConfirm}
+                    loading={loading}
+                />
+            ) : (
 
-                    <div className="h-[calc(100dvh-120px)] min-h-0 overflow-hidden p-3 sm:p-4 lg:p-5">
+                <div className="h-[calc(100dvh-120px)] min-h-0 overflow-hidden p-3 sm:p-4 lg:p-5">
 
-                        <section className="flex h-full min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
+                    <section className="flex h-full min-h-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:p-6">
 
-                            {/* Header */}
-                            <div className="mb-4 flex shrink-0 items-center gap-3 sm:gap-5">
+                        {/* Header */}
+                        <div className="mb-4 flex shrink-0 items-center gap-3 sm:gap-5">
 
-                                <button
-                                    onClick={onBack}
-                                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#04204f] transition hover:bg-slate-200 sm:h-12 sm:w-12"
-                                    aria-label="Back"
-                                >
-                                    <ArrowLeft size={22} />
-                                </button>
-
-                                <div className="min-w-0">
-                                    <h1 className="text-xl font-bold text-[#04204f] sm:text-2xl">
-                                        Add {memberType}
-                                    </h1>
-
-                                    <p className="mt-1 text-xs text-[#04204f] sm:text-sm">
-                                        Upload an Excel file containing {memberType.toLowerCase()} data to add multiple {memberType.toLowerCase()} at once.
-                                    </p>
-                                </div>
-
-                            </div>
-
-                            {/* Upload Area */}
-                            <div
-                                onClick={() => {
-                                    if (!loading) fileInputRef.current?.click();
-                                }}
-                                onDragOver={(e) => {
-                                    e.preventDefault();
-                                    if (!loading) setIsDragging(true);
-                                }}
-                                onDragLeave={() => setIsDragging(false)}
-                                onDrop={handleDrop}
-                                className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-4 text-center transition
-                            ${isDragging
-                                        ? "border-[#f2b632] bg-amber-50"
-                                        : "border-slate-300 hover:border-[#f2b632]"
-                                    }
-                            ${loading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                            <button
+                                onClick={onBack}
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#04204f] transition hover:bg-slate-200 sm:h-12 sm:w-12"
+                                aria-label="Back"
                             >
+                                <ArrowLeft size={22} />
+                            </button>
 
-                                <input
-                                    ref={fileInputRef}
-                                    type="file"
-                                    accept=".xlsx,.xls"
-                                    className="hidden"
-                                    disabled={loading}
-                                    onChange={(e) => handleFile(e.target.files[0])}
-                                />
+                            <div className="min-w-0">
+                                <h1 className="text-xl font-bold text-[#04204f] sm:text-2xl">
+                                    Add {memberType}
+                                </h1>
 
-                                <div className="relative mb-3">
-                                    <FileSpreadsheet
-                                        size={72}
-                                        strokeWidth={1.5}
-                                        className="text-slate-400 sm:h-20 sm:w-20"
-                                    />
-
-                                    <span className="absolute -bottom-1 -right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#04204f] text-white">
-                                        <Upload size={19} />
-                                    </span>
-                                </div>
-
-                                <h2 className="max-w-full break-all text-lg font-bold text-[#04204f] sm:text-xl">
-                                    {selectedFile ? selectedFile.name : "Upload Excel File"}
-                                </h2>
-
-                                <p className="mt-2 text-sm text-[#04204f] sm:text-base">
-                                    {selectedFile
-                                        ? "File selected successfully"
-                                        : "Drag and drop your file here, or click to browse"}
+                                <p className="mt-1 text-xs text-[#04204f] sm:text-sm">
+                                    Upload an Excel file containing {memberType.toLowerCase()} data to add multiple {memberType.toLowerCase()} at once.
                                 </p>
-
-                                <p className="mt-2 text-xs text-slate-400 sm:text-sm">
-                                    Supported format: .xlsx, .xls
-                                </p>
-
                             </div>
 
-                            {/* Upload Button */}
-                            <div className="flex gap-3 shrink-0 justify-center py-3">
+                        </div>
 
-                                <button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={loading}
-                                    className="flex items-center gap-2 rounded-lg bg-[#04204f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0b316c] disabled:cursor-not-allowed disabled:opacity-60 sm:px-8"
-                                >
-                                    <Upload size={19} />
-                                    Select Excel File
-                                </button>
-
-                                {
-                                    selectedFile && excelData.length > 0 && (
-                                        <button
-                                            onClick={() => setShowPreview(true)}
-                                            className="flex items-center gap-2 rounded-lg bg-[#04204f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0b316c] disabled:cursor-not-allowed disabled:opacity-60 sm:px-8"
-                                        >
-                                            View Preview
-                                        </button>
-                                    )
+                        {/* Upload Area */}
+                        <div
+                            onClick={() => {
+                                if (!loading) fileInputRef.current?.click();
+                            }}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                if (!loading) setIsDragging(true);
+                            }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={handleDrop}
+                            className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-4 text-center transition
+                            ${isDragging
+                                    ? "border-[#f2b632] bg-amber-50"
+                                    : "border-slate-300 hover:border-[#f2b632]"
                                 }
+                            ${loading ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+                        >
 
-                            </div>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept=".xlsx,.xls"
+                                className="hidden"
+                                disabled={loading}
+                                onChange={(e) => handleFile(e.target.files[0])}
+                            />
 
-                            {/* Information Strip */}
-                            <div className="flex shrink-0 items-center gap-3 rounded-lg bg-[#e9efff] px-3 py-3 text-[#04204f] sm:px-5">
-
-                                <Info
-                                    size={22}
-                                    fill="currentColor"
-                                    stroke="white"
-                                    className="shrink-0"
+                            <div className="relative mb-3">
+                                <FileSpreadsheet
+                                    size={72}
+                                    strokeWidth={1.5}
+                                    className="text-slate-400 sm:h-20 sm:w-20"
                                 />
 
-                                <p className="text-xs font-medium sm:text-sm">
-                                    Make sure your Excel file contains the required data in the correct format.
-                                </p>
-
+                                <span className="absolute -bottom-1 -right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#04204f] text-white">
+                                    <Upload size={19} />
+                                </span>
                             </div>
 
-                        </section>
+                            <h2 className="max-w-full break-all text-lg font-bold text-[#04204f] sm:text-xl">
+                                {selectedFile ? selectedFile.name : "Upload Excel File"}
+                            </h2>
 
-                    </div>
-                )
-            }
+                            <p className="mt-2 text-sm text-[#04204f] sm:text-base">
+                                {selectedFile
+                                    ? "File selected successfully"
+                                    : "Drag and drop your file here, or click to browse"}
+                            </p>
+
+                            <p className="mt-2 text-xs text-slate-400 sm:text-sm">
+                                Supported format: .xlsx, .xls
+                            </p>
+
+                        </div>
+
+                        {/* Upload Button */}
+                        <div className="flex gap-3 shrink-0 justify-center py-3">
+
+                            <button
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={loading}
+                                className="flex items-center gap-2 rounded-lg bg-[#04204f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0b316c] disabled:cursor-not-allowed disabled:opacity-60 sm:px-8"
+                            >
+                                <Upload size={19} />
+                                Select Excel File
+                            </button>
+
+                            {
+                                selectedFile && excelData.length > 0 && (
+                                    <button
+                                        onClick={() => setShowPreview(true)}
+                                        className="flex items-center gap-2 rounded-lg bg-[#04204f] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#0b316c] disabled:cursor-not-allowed disabled:opacity-60 sm:px-8"
+                                    >
+                                        View Preview
+                                    </button>
+                                )
+                            }
+
+                        </div>
+
+                        {/* Information Strip */}
+                        <div className="flex shrink-0 items-center gap-3 rounded-lg bg-[#e9efff] px-3 py-3 text-[#04204f] sm:px-5">
+
+                            <Info
+                                size={22}
+                                fill="currentColor"
+                                stroke="white"
+                                className="shrink-0"
+                            />
+
+                            <p className="text-xs font-medium sm:text-sm">
+                                Make sure your Excel file contains the required data in the correct format.
+                            </p>
+
+                        </div>
+
+                    </section>
+
+                </div>
+            )}
         </>
     );
 };
