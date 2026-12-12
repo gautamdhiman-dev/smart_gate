@@ -1,4 +1,7 @@
 import * as XLSX from "xlsx";
+import pool from "../config/db.js";
+import bcrypt from "bcrypt";
+import { v4 as uuidv4 } from "uuid";
 
 const requiredColumns = [
   "roll_number",
@@ -157,4 +160,78 @@ export const uploadStudents = (req, res) => {
     validStudents,
     invalidStudents,
   });
+};
+
+export const insertStudents = async (req, res) => {
+  const { students } = req.body;
+
+  // check students array exist
+  if (!Array.isArray(students) || students.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a valid students array",
+    });
+  }
+
+  // mapping department_code to department_id
+
+  const [departments] = await pool.query(
+    "SELECT department_id, department_code FROM departments",
+  );
+
+  const departmentMap = new Map(
+    departments.map((dept) => [dept.department_code, dept.department_id]),
+  );
+
+  // hashing password
+  const password_hash = await bcrypt.hash("12345678", 10);
+
+  const studentValues = students.map((student) => {
+    return [
+      student.roll_number,
+      student.name,
+      student.email,
+      password_hash,
+      student.phone || null,
+      departmentMap.get(student.department_code),
+      student.semester,
+      student.section,
+      uuidv4(),
+      student.distance_from_college_km,
+    ];
+  });
+
+  // bulk insert query
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [result] = await connection.query(
+      `INSERT INTO students (
+        roll_number,
+        name,
+        email,
+        password_hash,
+        phone,
+        department_id,
+        semester,
+        section,
+        barcode_id,
+        distance_from_college_km
+    ) VALUES ?`,
+      [studentValues],
+    );
+
+    await connection.commit();
+
+    return res.status(201).json({
+      success: true,
+      message: "Students inserted successfully",
+      insertedCount: result.affectedRows,
+    });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };

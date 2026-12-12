@@ -15,4 +15,6 @@ router.post(
   asyncHandler(controllers.uploadStudents),
 );
 
+router.post("/bulk-insert", authMiddleware, authorizeAdmin, asyncHandler(controllers.insertStudents))
+
 export default router;
