@@ -20,8 +20,8 @@ export const ADMIN_MENU = [
     label: "Manage Users",
     icon: Users,
     children: [
-      { label: "Students", to: "/admin/students" },
-      { label: "Teachers", to: "/admin/teachers" },
+      { label: "Students", to: "/admin/manage-students" },
+      { label: "Teachers", to: "/admin/manage-teachers" },
     ],
   },
   {

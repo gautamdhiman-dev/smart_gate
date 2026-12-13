@@ -7,11 +7,20 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AdminLayout } from "./pages/AdminLayout";
 import { TeacherProfile } from "./pages/TeacherProfile";
 import { StudentProfile } from "./pages/StudentProfile";
+import { StudentsProvider } from "./context/StudentsContext";
+import { ToastContainer } from "react-toastify";
 
 function App() {
 
   return (
     <>
+      <ToastContainer
+        position="top-center"
+        style={{
+          top: "30%",
+          left: "60%",
+        }}
+      />
       <Navbar />
       <Routes>
         <Route path="/" element={<Landing />} />
@@ -21,9 +30,11 @@ function App() {
         <Route
           path="/admin/*"
           element={
-             <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
-              <AdminLayout />
-             </ProtectedRoute>
+            <ProtectedRoute roles={["HOD", "DIRECTOR"]}>
+              <StudentsProvider>
+                <AdminLayout />
+              </StudentsProvider>
+            </ProtectedRoute>
           }
         />
 
