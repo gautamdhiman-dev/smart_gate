@@ -11,6 +11,7 @@ import {
   insertStudents,
   getStudents,
   getStudentsbyRollNumber,
+  getStudentAttendance,
 } from "./student.controller.js";
 
 export default {
@@ -23,4 +24,5 @@ export default {
   logout,
   getStudents,
   getStudentsbyRollNumber,
+  getStudentAttendance,
 };
