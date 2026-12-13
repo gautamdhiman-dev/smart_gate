@@ -35,4 +35,10 @@ router.get(
   asyncHandler(controllers.getStudentsbyRollNumber),
 );
 
+router.get(
+  "/:rollNumber/attendance",
+  authMiddleware,
+  asyncHandler(controllers.getStudentAttendance),
+);
+
 export default router;

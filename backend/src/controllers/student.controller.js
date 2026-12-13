@@ -311,3 +311,80 @@ export const getStudentsbyRollNumber = async (req, res) => {
     student: students[0],
   });
 };
+
+export const getStudentAttendance = async (req, res) => {
+  const { rollNumber } = req.params;
+  const { month } = req.query;
+  //validating roll number
+  if (!rollNumber) {
+    return res.status(400).json({
+      success: false,
+      message: "Roll number is required",
+    });
+  }
+  //validating month
+  if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    return res.status(400).json({
+      success: false,
+      message: "Valid month is required (YYYY-MM)",
+    });
+  }
+  //find student
+  const [student] = await pool.execute(
+    `SELECT student_id
+    FROM students
+    WHERE roll_number = ?
+    LIMIT 1`,
+    [rollNumber],
+  );
+
+  if (student.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const studentId = student[0].student_id;
+
+  //calculate date range
+  const [year, monthNumber] = month.split("-").map(Number);
+
+  const startDate = `${month}-01`;
+  const nextMonth = new Date(Date.UTC(year, monthNumber, 1))
+    .toISOString()
+    .slice(0, 10);
+
+  //fetch attendance
+  const [attendance] = await pool.execute(
+    `SELECT attendance_date, entry_time, status
+    FROM attendance
+    WHERE student_id = ?
+    AND attendance_date >= ?
+    AND attendance_date < ?
+    ORDER BY attendance_date ASC`,
+    [studentId, startDate, nextMonth],
+  );
+
+  if (attendance.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: `There is no attendance record of ${rollNumber}`,
+    });
+  }
+
+  const summary = {
+    total_days: attendance.length,
+    present: attendance.filter((record) => record.status === "PRESENT").length,
+    late: attendance.filter((record) => record.status === "LATE").length,
+    absent: attendance.filter((record) => record.status === "ABSENT").length,
+  };
+
+  return res.status(200).json({
+    success: true,
+    roll_number: rollNumber,
+    month,
+    summary,
+    attendance,
+  });
+};
