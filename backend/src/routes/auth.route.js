@@ -7,7 +7,8 @@ const router = express.Router();
 
 router.post("/admin/login", asyncHandler(controllers.adminLogin));
 router.post("/student/login", asyncHandler(controllers.studentLogin));
-router.post("/teacher/login", asyncHandler(controllers.teacherLogin))
-router.get("/me", authMiddleware, asyncHandler(controllers.checkMe))
+router.post("/teacher/login", asyncHandler(controllers.teacherLogin));
+router.get("/me", authMiddleware, asyncHandler(controllers.checkMe));
+router.post("/logout", asyncHandler(controllers.logout));
 
 export default router;
