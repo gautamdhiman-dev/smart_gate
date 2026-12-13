@@ -8,14 +8,18 @@ import { AdminProfile } from "../pages/AdminProfile";
 import { AddMembers } from "../components/AddMembers";
 import { AdminDashboard } from "../components/AdminDashboard";
 import { AdminSettings } from "../components/AdminSettings";
+import { ManageStudents } from "../components/ManageStudents";
+import { ManageTeachers } from "../components/ManageTeachers";
 
 // Page and URL mapping
 const PAGE_ROUTES = {
   profile: "/admin/profile",
-  addStudents: "/admin/students/add",
-  addTeachers: "/admin/teachers/add",
+  addStudents: "/admin/students-bulk-upload",
+  addTeachers: "/admin/teachers-bulk-upload",
   dashboard: "/admin/dashboard",
   settings: "/admin/settings",
+  students: "/admin/manage-students",
+  teachers: "/admin/manage-teachers"
 };
 
 export const AdminLayout = () => {
@@ -80,6 +84,20 @@ export const AdminLayout = () => {
       case "settings":
         return (
           <AdminSettings
+            onBack={() => handleNavigate("profile")}
+          />
+        );
+
+      case "students":
+        return (
+          <ManageStudents
+            onBack={() => handleNavigate("profile")}
+          />
+        );
+
+      case "teachers":
+        return (
+          <ManageTeachers
             onBack={() => handleNavigate("profile")}
           />
         );

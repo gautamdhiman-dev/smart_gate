@@ -2,9 +2,11 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { LogIn } from "lucide-react";
 import logo from "../assets/logo.png";
+import { useNavigate } from "react-router-dom";
 
 export const Navbar = () => {
   const { user, loading } = useAuth();
+  const navigate = useNavigate()
   const profileRoutes = {
     HOD: "/admin/profile",
     DIRECTOR: "/admin/profile",
@@ -16,7 +18,10 @@ export const Navbar = () => {
     <header className="relative z-10 flex h-[88px] w-full items-center justify-between border-b-2 border-[#f2b632] bg-[#04204f] px-5 sm:h-[104px] sm:px-10 lg:px-14">
 
       {/* Logo */}
-      <div className="flex items-center gap-4">
+      <div 
+        className="flex items-center gap-4 select-none cursor-pointer"
+        onClick={() => navigate('/') }
+      >
         <img
           src={logo}
           alt="MAIMT logo"
