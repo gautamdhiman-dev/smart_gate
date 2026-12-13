@@ -235,3 +235,79 @@ export const insertStudents = async (req, res) => {
     connection.release();
   }
 };
+
+export const getStudents = async (req, res) => {
+  const { department } = req.query;
+
+  if (!department) {
+    return res.status(400).json({
+      success: false,
+      message: "Department is required",
+    });
+  }
+
+  const [students] = await pool.execute(
+    `SELECT
+        s.student_id,
+        s.roll_number,
+        s.name,
+        s.semester,
+        s.section
+     FROM students s
+     JOIN departments d
+       ON s.department_id = d.department_id
+     WHERE d.department_code = ?
+     ORDER BY s.roll_number ASC`,
+    [department],
+  );
+
+  return res.status(200).json({
+    success: true,
+    count: students.length,
+    students,
+  });
+};
+
+export const getStudentsbyRollNumber = async (req, res) => {
+  const { rollNumber } = req.params;
+
+  if (!rollNumber) {
+    return res.status(400).json({
+      success: false,
+      message: "Roll number is required",
+    });
+  }
+
+  const [students] = await pool.execute(
+    `SELECT
+        s.student_id,
+        s.roll_number,
+        s.name,
+        s.email,
+        s.phone,
+        s.semester,
+        s.section,
+        s.distance_from_college_km,
+        s.is_active,
+        d.department_name,
+        d.department_code
+    FROM students s
+    JOIN departments d
+    ON s.department_id = d.department_id
+    WHERE s.roll_number = ?
+    LIMIT 1`,
+    [rollNumber],
+  );
+
+  if (students.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    student: students[0],
+  });
+};
