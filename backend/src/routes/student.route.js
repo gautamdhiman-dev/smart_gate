@@ -15,6 +15,24 @@ router.post(
   asyncHandler(controllers.uploadStudents),
 );
 
-router.post("/bulk-insert", authMiddleware, authorizeAdmin, asyncHandler(controllers.insertStudents))
+router.post(
+  "/bulk-insert",
+  authMiddleware,
+  authorizeAdmin,
+  asyncHandler(controllers.insertStudents),
+);
+
+router.get(
+  "/",
+  authMiddleware,
+  authorizeAdmin,
+  asyncHandler(controllers.getStudents),
+);
+
+router.get(
+  "/:rollNumber",
+  authMiddleware,
+  asyncHandler(controllers.getStudentsbyRollNumber),
+);
 
 export default router;

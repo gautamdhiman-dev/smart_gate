@@ -5,7 +5,14 @@ import {
   checkMe,
   logout,
 } from "./auth.controller.js";
-import { uploadStudents, insertStudents } from "./student.controller.js";
+
+import {
+  uploadStudents,
+  insertStudents,
+  getStudents,
+  getStudentsbyRollNumber,
+} from "./student.controller.js";
+
 export default {
   adminLogin,
   studentLogin,
@@ -14,4 +21,6 @@ export default {
   insertStudents,
   checkMe,
   logout,
+  getStudents,
+  getStudentsbyRollNumber,
 };
