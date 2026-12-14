@@ -67,6 +67,7 @@ export const StudentsProvider = ({ children }) => {
           ...prev,
           [department]: true
         }));
+        console.log(data.students)
 
         return data.students;
 
