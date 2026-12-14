@@ -17,8 +17,8 @@ import { UserInfoCard } from '../components/UserInfoCard';
 
 // access path for admin routes
 const QUICK_STATS = [
-  { label: "Add Students", to: "/admin/students/add", icon: Users },
-  { label: "Add Teachers", to: "/admin/teachers/add", icon: Presentation },
+  { label: "Add Students", to: "/admin/students-bulk-upload", icon: Users },
+  { label: "Add Teachers", to: "/admin/teachers-bulk-upload", icon: Presentation },
   { label: "Dashboard", to: "/admin/dashboard", icon: LayoutGrid },
   { label: "Other Features", to: "/admin/settings", icon: Settings },
 ];

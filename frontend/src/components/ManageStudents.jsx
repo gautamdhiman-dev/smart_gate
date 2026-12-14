@@ -35,25 +35,21 @@ const departments = [
     },
 ];
 
-export const ManageStudents = () => {
+export const ManageStudents = ({ onDepartmentSelect }) => {
 
     const {
         loading,
-        error,
         loadStudents
     } = useStudents();
 
     const handleDepartmentClick = async (department) => {
         try {
-            const studentsData = await loadStudents(department);
+            await loadStudents(department);
+            onDepartmentSelect(department)
 
-            console.log(`${department} students:`, studentsData);
-
-            toast.success(`${department} students loaded successfully!`);
         } catch (err) {
             console.error("Department students fetch failed:", err);
-
-            toast.error(`Failed to load ${department} students. Please try again.`);
+            toast.error(`Failed to load ${department} students.`);
         }
     };
 
@@ -84,7 +80,6 @@ export const ManageStudents = () => {
                 {departments.map((department) => {
 
                     const isLoading = loading[department.name];
-                    const departmentError = error[department.name];
 
                     return (
                         <button
