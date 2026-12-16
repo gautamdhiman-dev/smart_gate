@@ -14,6 +14,8 @@ import {
   getStudentAttendance,
 } from "./student.controller.js";
 
+import { markAttendance } from "./attendance.controller.js";
+
 export default {
   adminLogin,
   studentLogin,
@@ -25,4 +27,5 @@ export default {
   getStudents,
   getStudentsbyRollNumber,
   getStudentAttendance,
+  markAttendance,
 };

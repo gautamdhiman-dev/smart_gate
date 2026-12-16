@@ -95,6 +95,7 @@ export const studentLogin = async (req, res) => {
       s.password_hash,
       s.is_active,
       s.semester,
+      s.barcode_id,
       s.section,
       s.distance_from_college_km,
       d.department_name,
@@ -163,7 +164,7 @@ export const studentLogin = async (req, res) => {
   //send  response
   return res.status(200).json({
     success: true,
-    message: "Student login successful",
+    message: "Student login successfully",
     user: {
       id: student.student_id,
       rollNumber: student.roll_number,
@@ -175,6 +176,7 @@ export const studentLogin = async (req, res) => {
       semester: student.semester,
       section: student.section,
       distanceFromCollege: student.distance_from_college_km,
+      barcode_id: student.barcode_id,
       role: "STUDENT",
     },
   });
