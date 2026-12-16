@@ -3,6 +3,7 @@ import cors from "cors";
 import env from "./config/env.js";
 import authRoutes from "./routes/auth.route.js";
 import studentRoutes from "./routes/student.route.js";
+import attendanceRoutes from "./routes/attendance.routes.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
 import cookieParser from "cookie-parser";
 
@@ -20,6 +21,7 @@ app.use(
 
 app.use("/api/auth", authRoutes);
 app.use("/api/students", studentRoutes);
+app.use("/api/attendance", attendanceRoutes);
 
 app.use(errorMiddleware);
 
