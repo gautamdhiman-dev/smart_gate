@@ -1,6 +1,5 @@
-
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Navigate } from "react-router-dom";
 
 import { Sidebar, ADMIN_MENU } from "../components/Sidebar";
 import { AdminProfile } from "../pages/AdminProfile";
@@ -27,19 +26,69 @@ const PAGE_ROUTES = {
   teachers: "/admin/teachers",
 };
 
+// sessionStorage keys (tab band hone par apne aap clear ho jaate hain)
+const STORAGE_KEYS = {
+  department: "admin.selectedDepartment",
+  student: "admin.selectedStudent",
+  semester: "admin.selectedSemester",
+  section: "admin.selectedSection",
+  filters: "admin.appliedFilters",
+  // StudentAttendanceDetails isi key me selected month save karta hai
+  attendanceMonth: "admin.attendance.month",
+};
+
+// to store data in sessionStorage
+const usePersistedState = (key, initialValue) => {
+  const [value, setValue] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(key);
+
+      return saved !== null ? JSON.parse(saved) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (value === null || value === undefined) {
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, JSON.stringify(value));
+      }
+    } catch {
+      // storage unavailable
+    }
+  }, [key, value]);
+
+  return [value, setValue];
+};
+
 export const AdminLayout = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const [selectedDepartment, setSelectedDepartment] = useState("");
-  const [selectedStudent, setSelectedStudent] = useState(null);
-  const [selectedSemester, setSelectedSemester] = useState("");
-  const [selectedSection, setSelectedSection] = useState("");
 
-  const [appliedFilters, setAppliedFilters] = useState({
-    semester: "",
-    section: "",
-  });
+  const [selectedDepartment, setSelectedDepartment] = usePersistedState(
+    STORAGE_KEYS.department,
+    ""
+  );
+  const [selectedStudent, setSelectedStudent] = usePersistedState(
+    STORAGE_KEYS.student,
+    null
+  );
+  const [selectedSemester, setSelectedSemester] = usePersistedState(
+    STORAGE_KEYS.semester,
+    ""
+  );
+  const [selectedSection, setSelectedSection] = usePersistedState(
+    STORAGE_KEYS.section,
+    ""
+  );
+  const [appliedFilters, setAppliedFilters] = usePersistedState(
+    STORAGE_KEYS.filters,
+    { semester: "", section: "" }
+  );
 
   const getPageFromURL = () => {
     const departmentMatch = location.pathname.match(
@@ -87,6 +136,33 @@ export const AdminLayout = () => {
     if (path) {
       navigate(path);
     }
+  };
+
+  // Student select hone par purana month / data clear karke naya student set karo
+  const handleStudentSelect = (student) => {
+    try {
+      sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
+    } catch(e) {
+      console.log('Session storage unavailable ', e)
+    }
+
+    setSelectedStudent(student);
+    handleNavigate("studentAttendanceDetails");
+  };
+
+  // "Back to Students" par saved student + month clear hoga
+  const handleBackFromStudentDetails = () => {
+    try {
+      sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
+    } catch(e) {
+      console.log('Session storage unavailable ', e)
+    }
+
+    setSelectedStudent(null);
+
+    handleNavigate(
+      selectedDepartment ? "departmentStudents" : "students"
+    );
   };
 
   const renderPage = () => {
@@ -152,18 +228,31 @@ export const AdminLayout = () => {
             appliedFilters={appliedFilters}
             setAppliedFilters={setAppliedFilters}
 
-            onStudentSelect={(student) => {
-              setSelectedStudent(student);
-              handleNavigate("studentAttendanceDetails");
-            }}
+            onStudentSelect={handleStudentSelect}
           />
         );
 
       case "studentAttendanceDetails":
+        // Student data nahi mila (e.g. URL direct kholi gayi) to list par bhej do
+        if (!selectedStudent) {
+          return (
+            <Navigate
+              to={
+                selectedDepartment
+                  ? PAGE_ROUTES.departmentStudents(selectedDepartment)
+                  : PAGE_ROUTES.students
+              }
+              replace
+            />
+          );
+        }
+
         return (
           <StudentAttendanceDetails
+            key={selectedStudent.roll_number}
             student={selectedStudent}
-            onBack={() => handleNavigate("departmentStudents")}
+            onBack={handleBackFromStudentDetails}
+            onStudentUpdate={setSelectedStudent}
           />
         );
 
