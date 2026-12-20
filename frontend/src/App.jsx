@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import { InitialRedirect } from "./components/InitialRedirect";
 import { Navbar } from "./components/Navbar";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
@@ -22,6 +23,7 @@ function App() {
         }}
       />
       <Navbar />
+      <InitialRedirect />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

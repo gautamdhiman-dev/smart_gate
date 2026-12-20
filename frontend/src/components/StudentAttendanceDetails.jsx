@@ -220,10 +220,6 @@ export const StudentAttendanceDetails = ({
                 <h1 className="text-xl font-bold text-[#04204f] sm:text-2xl">
                     Student Attendance Details
                 </h1>
-
-                <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-                    View student profile and attendance information.
-                </p>
             </div>
 
             {/* 1. Student Information */}
@@ -651,5 +647,4 @@ export const StudentAttendanceDetails = ({
 
         </div>
     );
-
 };
