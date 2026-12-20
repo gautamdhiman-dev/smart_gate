@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     ArrowLeft,
     UserRound,
@@ -15,103 +15,286 @@ import {
     Percent,
     UserCheck,
     ClipboardList,
+    Pencil,
+    Check,
+    X,
+    LoaderCircle,
 } from "lucide-react";
+import { toast } from "react-toastify";
+
+import { useAuth } from "../context/AuthContext";
+
+const API_BASE = "http://localhost:3000/api";
+
+// AdminLayout bhi isi key ko clear karta hai (Back to Students par)
+const MONTH_STORAGE_KEY = "admin.attendance.month";
+
+const MONTH_NAMES = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const STATUS_STYLES = {
+    present: "bg-green-50 text-green-700",
+    late: "bg-amber-50 text-amber-700",
+    absent: "bg-red-50 text-red-600",
+};
+
+const STATUS_LABELS = {
+    present: "Present",
+    late: "Late",
+    absent: "Absent",
+};
+
+/* ----------------------------- Helpers ----------------------------- */
+
+// "2026-11-30T18:30:00.000Z" -> "2026-12-01" (IST)
+const toISTDate = (isoString) => {
+    const date = new Date(isoString);
+
+    if (Number.isNaN(date.getTime())) return "";
+
+    return date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+};
+
+// "2026-12-01" -> "01 Dec 2026"
+const formatDisplayDate = (dateString) => {
+    if (!dateString) return "—";
+
+    const [y, m, d] = dateString.split("-");
+
+    return `${d} ${MONTH_NAMES[Number(m) - 1]} ${y}`;
+};
+
+// "09:15:00" -> "09:15 AM"
+const formatTime = (time) => {
+    if (!time) return "—";
+
+    const [h, m] = time.split(":");
+    const hours = Number(h);
+    const period = hours >= 12 ? "PM" : "AM";
+    const hours12 = hours % 12 === 0 ? 12 : hours % 12;
+
+    return `${String(hours12).padStart(2, "0")}:${m} ${period}`;
+};
+
+// Local date as YYYY-MM-DD
+const formatDate = (date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+
+    return `${y}-${m}-${d}`;
+};
+
+const getInitialMonth = (rollNumber) => {
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(MONTH_STORAGE_KEY));
+
+        if (
+            saved &&
+            saved.roll === rollNumber &&
+            /^\d{4}-\d{2}$/.test(saved.month)
+        ) {
+            const [y, m] = saved.month.split("-").map(Number);
+
+            return new Date(y, m - 1, 1);
+        }
+    } catch {
+        // ignore corrupted storage
+    }
+
+    return new Date();
+};
+
+/* --------------------------- Small UI parts -------------------------- */
+
+const LoadingState = ({ text = "Loading attendance...", minHeight = "min-h-[100px]" }) => (
+    <div className={`flex ${minHeight} items-center justify-center gap-2 text-sm text-[#04204f]`}>
+        <LoaderCircle size={20} className="animate-spin" />
+        <span className="font-semibold">{text}</span>
+    </div>
+);
+
+const ErrorState = ({ message, onRetry, minHeight = "min-h-[100px]" }) => (
+    <div className={`flex ${minHeight} flex-col items-center justify-center text-center`}>
+        <XCircle size={26} className="mb-2 text-red-400" />
+
+        <p className="text-xs font-semibold text-red-600 sm:text-sm">
+            {message}
+        </p>
+
+        <button
+            type="button"
+            onClick={onRetry}
+            className="mt-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#04204f] transition hover:bg-slate-50"
+        >
+            Try again
+        </button>
+    </div>
+);
+
+/* ------------------------------ Component ----------------------------- */
 
 export const StudentAttendanceDetails = ({
     student,
-    attendanceRecords = [],
-    lateRecords = [],
     onBack,
-    onMonthChange,
+    onStudentUpdate,
 }) => {
-    const [currentMonth, setCurrentMonth] = useState(new Date());
+    const { user } = useAuth();
+    const isAdmin = user?.role?.toLowerCase() === "HOD" || "DIRECTOR";
+
+    const rollNumber = student?.roll_number;
+
+    /* ---------- Month state (restored after refresh) ---------- */
+
+    const [currentMonth, setCurrentMonth] = useState(() =>
+        getInitialMonth(rollNumber)
+    );
 
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
+    const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
 
     const monthName = currentMonth.toLocaleString("en-US", {
         month: "long",
         year: "numeric",
     });
 
-    // Format date as YYYY-MM-DD
-    const formatDate = (date) => {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, "0");
-        const d = String(date.getDate()).padStart(2, "0");
+    const today = new Date();
+    const isCurrentMonth =
+        year === today.getFullYear() && month === today.getMonth();
 
-        return `${y}-${m}-${d}`;
-    };
+    // Selected month ko sessionStorage me save karo
+    useEffect(() => {
+        if (!rollNumber) return;
 
-    // Filter attendance records for selected month
-    const monthlyAttendance = useMemo(() => {
-        return attendanceRecords.filter((record) => {
-            const date = new Date(`${record.date}T00:00:00`);
-
-            return (
-                date.getFullYear() === year &&
-                date.getMonth() === month
+        try {
+            sessionStorage.setItem(
+                MONTH_STORAGE_KEY,
+                JSON.stringify({ roll: rollNumber, month: monthKey })
             );
-        });
-    }, [attendanceRecords, year, month]);
+        } catch {
+            // storage unavailable
+        }
+    }, [rollNumber, monthKey]);
 
-    const monthlyLateRecords = useMemo(() => {
-        return lateRecords.filter((record) => {
-            const date = new Date(`${record.date}T00:00:00`);
+    /* ---------- Attendance API ---------- */
 
-            return (
-                date.getFullYear() === year &&
-                date.getMonth() === month
-            );
-        });
-    }, [lateRecords, year, month]);
+    const [attendanceData, setAttendanceData] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
-    // Attendance calculations
-    const presentDays = monthlyAttendance.filter(
-        (record) => record.status?.toLowerCase() === "present"
-    ).length;
+    useEffect(() => {
+        if (!rollNumber) return;
 
-    const absentDays = monthlyAttendance.filter(
-        (record) => record.status?.toLowerCase() === "absent"
-    ).length;
+        const controller = new AbortController();
 
-    const hasAttendanceData = monthlyAttendance.length > 0;
+        const loadAttendance = async () => {
+            try {
+                setLoading(true);
+                setError(null);
+                setAttendanceData(null);
 
-    const attendanceRate =
-        presentDays + absentDays > 0
-            ? (
-                (presentDays / (presentDays + absentDays)) * 100
-            ).toFixed(1)
-            : null;
+                const response = await fetch(
+                    `${API_BASE}/students/${encodeURIComponent(rollNumber)}/attendance?month=${monthKey}`,
+                    {
+                        method: "GET",
+                        credentials: "include",
+                        signal: controller.signal,
+                    }
+                );
 
-    // Calendar
-    const firstDay = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
+                const data = await response.json();
 
-    const calendarDays = [
-        ...Array(firstDay).fill(null),
-        ...Array.from({ length: totalDays }, (_, index) => index + 1),
-    ];
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.message || "Unable to fetch attendance."
+                    );
+                }
+
+                setAttendanceData(data);
+            } catch (err) {
+                if (err.name === "AbortError") return;
+
+                console.error("Attendance Error:", err);
+                setError(err.message || "Something went wrong.");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadAttendance();
+
+        // Fast month change par purani request cancel ho jaye
+        return () => controller.abort();
+    }, [rollNumber, monthKey, reloadKey]);
+
+    const retry = () => setReloadKey((key) => key + 1);
+
+    /* ---------- Derived data ---------- */
+
+    const records = useMemo(() => {
+        const list = attendanceData?.attendance ?? [];
+
+        return list
+            .map((item) => ({
+                date: toISTDate(item.attendance_date),
+                status: (item.status || "").toLowerCase(),
+                entryTime: item.entry_time,
+            }))
+            .filter((item) => item.date.startsWith(monthKey))
+            .sort((a, b) => a.date.localeCompare(b.date));
+    }, [attendanceData, monthKey]);
+
+    const lateRecords = useMemo(
+        () => records.filter((record) => record.status === "late"),
+        [records]
+    );
 
     const attendanceMap = useMemo(() => {
         const map = {};
 
-        monthlyAttendance.forEach((record) => {
-            map[record.date] = record.status?.toLowerCase();
+        records.forEach((record) => {
+            map[record.date] = record.status;
         });
 
         return map;
-    }, [monthlyAttendance]);
+    }, [records]);
+
+    const countByStatus = (status) =>
+        records.filter((record) => record.status === status).length;
+
+    const summary = attendanceData?.summary;
+
+    const presentDays = summary?.present ?? countByStatus("present");
+    const lateDays = summary?.late ?? countByStatus("late");
+    const absentDays = summary?.absent ?? countByStatus("absent");
+    
+    const totalDays = presentDays + lateDays + absentDays;
+
+    const attendanceRate =
+        totalDays > 0
+            ? (((presentDays + lateDays) / totalDays) * 100).toFixed(1)
+            : null;
+
+    const hasSummary = Boolean(attendanceData);
+
+    /* ---------- Calendar ---------- */
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const calendarDays = [
+        ...Array(firstDay).fill(null),
+        ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+    ];
 
     const changeMonth = (direction) => {
-        const nextMonth = new Date(year, month + direction, 1);
-
-        setCurrentMonth(nextMonth);
-
-        onMonthChange?.({
-            year: nextMonth.getFullYear(),
-            month: nextMonth.getMonth() + 1,
-        });
+        setCurrentMonth(new Date(year, month + direction, 1));
     };
 
     const getCalendarStyle = (day) => {
@@ -122,6 +305,10 @@ export const StudentAttendanceDetails = ({
 
         if (status === "present") {
             return "border-green-200 bg-green-100 text-green-700";
+        }
+
+        if (status === "late") {
+            return "border-amber-200 bg-amber-100 text-amber-700";
         }
 
         if (status === "absent") {
@@ -135,42 +322,77 @@ export const StudentAttendanceDetails = ({
         return "border-slate-100 bg-slate-50 text-slate-400";
     };
 
-    const studentInfo = [
-        {
-            label: "Department",
-            value: student?.department_code,
-            icon: GraduationCap,
-        },
-        {
-            label: "Semester",
-            value: student?.semester
-                ? `Semester ${student.semester}`
-                : null,
-            icon: CalendarDays,
-        },
-        {
-            label: "Section",
-            value: student?.section
-                ? `Section ${student.section}`
-                : null,
-            icon: UserRound,
-        },
-        {
-            label: "Email",
-            value: student?.email,
-            icon: Mail,
-        },
-        {
-            label: "Phone",
-            value: student?.phone,
-            icon: Phone,
-        },
-    ];
+    /* ---------- Admin: Late allowed count ---------- */
+
+    const lateAllowedCount = student?.late_allowed_count;
+
+    const [isEditingLate, setIsEditingLate] = useState(false);
+    const [lateDraft, setLateDraft] = useState("");
+    const [savingLate, setSavingLate] = useState(false);
+
+    const startEditingLate = () => {
+        setLateDraft(String(lateAllowedCount ?? 0));
+        setIsEditingLate(true);
+    };
+
+    const cancelEditingLate = () => {
+        setIsEditingLate(false);
+        setLateDraft("");
+    };
+
+    const saveLateAllowed = async () => {
+        const value = Number(lateDraft);
+
+        if (lateDraft.trim() === "" || !Number.isInteger(value) || value < 0) {
+            toast.warning("Please enter a valid whole number (0 or more).");
+            return;
+        }
+
+        if (value === lateAllowedCount) {
+            cancelEditingLate();
+            return;
+        }
+
+        try {
+            setSavingLate(true);
+
+            const response = await fetch(
+                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/late-allowed-count`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ late_allowed_count: value }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Unable to update late allowed count."
+                );
+            }
+
+            // Parent ka student update karo (sessionStorage me bhi save ho jayega)
+            onStudentUpdate?.({ ...student, late_allowed_count: value });
+
+            toast.success("Late allowed count updated.");
+            cancelEditingLate();
+        } catch (err) {
+            console.error("Late Allowed Update Error:", err);
+            toast.error(err.message || "Something went wrong.");
+        } finally {
+            setSavingLate(false);
+        }
+    };
+
+    /* ---------- Summary cards ---------- */
 
     const summaryCards = [
         {
             label: "Present Days",
-            value: hasAttendanceData ? presentDays : "—",
+            value: hasSummary ? presentDays : "—",
             icon: CheckCircle2,
             color: "text-green-700",
             bg: "bg-green-50",
@@ -178,7 +400,7 @@ export const StudentAttendanceDetails = ({
         },
         {
             label: "Absent Days",
-            value: hasAttendanceData ? absentDays : "—",
+            value: hasSummary ? absentDays : "—",
             icon: XCircle,
             color: "text-red-600",
             bg: "bg-red-50",
@@ -186,7 +408,7 @@ export const StudentAttendanceDetails = ({
         },
         {
             label: "Late Entries",
-            value: hasAttendanceData ? monthlyLateRecords.length : "—",
+            value: hasSummary ? lateDays : "—",
             icon: Clock,
             color: "text-amber-600",
             bg: "bg-amber-50",
@@ -201,7 +423,6 @@ export const StudentAttendanceDetails = ({
             border: "border-blue-100",
         },
     ];
-
 
     return (
         <div className="min-h-full w-full bg-white px-3 py-4 sm:px-5 sm:py-5 lg:px-7 lg:py-6">
@@ -345,8 +566,8 @@ export const StudentAttendanceDetails = ({
                             ) : (
                                 <span
                                     className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
-                                            ? "bg-green-50 text-green-700"
-                                            : "bg-red-50 text-red-600"
+                                        ? "bg-green-50 text-green-700"
+                                        : "bg-red-50 text-red-600"
                                         }`}
                                 >
                                     {student.is_active ? "Active" : "Inactive"}
@@ -357,6 +578,98 @@ export const StudentAttendanceDetails = ({
                     </div>
                 </div>
             </div>
+
+            {/* Admin Only: Late Allowed Count */}
+            {isAdmin && (
+                <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <Clock size={20} className="text-[#04204f]" />
+
+                            <h2 className="text-base font-bold text-[#04204f]">
+                                Late Entry Allowance
+                            </h2>
+                        </div>
+
+                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
+                            Admin only
+                        </span>
+                    </div>
+
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#04204f]">
+                                Late entries allowed
+                            </p>
+
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                Set how many late entries this student is allowed.
+                            </p>
+                        </div>
+
+                        {isEditingLate ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={lateDraft}
+                                    onChange={(e) => setLateDraft(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") saveLateAllowed();
+                                        if (e.key === "Escape") cancelEditingLate();
+                                    }}
+                                    disabled={savingLate}
+                                    autoFocus
+                                    aria-label="Late entries allowed"
+                                    className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-[#04204f] outline-none transition focus:border-[#f2b632] focus:ring-2 focus:ring-[#f2b632]/20 disabled:opacity-60"
+                                />
+
+                                <button
+                                    type="button"
+                                    onClick={saveLateAllowed}
+                                    disabled={savingLate}
+                                    className="flex items-center gap-1.5 rounded-lg bg-[#04204f] px-3.5 py-2 text-sm font-bold text-white transition hover:bg-[#f2b632] hover:text-[#04204f] disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {savingLate ? (
+                                        <LoaderCircle size={16} className="animate-spin" />
+                                    ) : (
+                                        <Check size={16} />
+                                    )}
+                                    Save
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={cancelEditingLate}
+                                    disabled={savingLate}
+                                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-bold text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    <X size={16} />
+                                    Cancel
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-3">
+                                <span className="rounded-lg border border-amber-100 bg-amber-50 px-4 py-1.5 text-lg font-bold text-amber-700">
+                                    {lateAllowedCount ?? "—"}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    onClick={startEditingLate}
+                                    className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-bold text-[#04204f] transition hover:bg-slate-50"
+                                >
+                                    <Pencil size={15} />
+                                    Edit
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* 2. Monthly Attendance Overview */}
             <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
@@ -435,10 +748,7 @@ export const StudentAttendanceDetails = ({
                             <button
                                 type="button"
                                 onClick={() => changeMonth(1)}
-                                disabled={
-                                    year === new Date().getFullYear() &&
-                                    month === new Date().getMonth()
-                                }
+                                disabled={isCurrentMonth}
                                 className="rounded-lg border border-slate-200 p-1.5 text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                                 aria-label="Next month"
                             >
@@ -452,6 +762,11 @@ export const StudentAttendanceDetails = ({
                         <span className="flex items-center gap-1">
                             <span className="h-2 w-2 rounded-full bg-green-500" />
                             Present
+                        </span>
+
+                        <span className="flex items-center gap-1">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />
+                            Late
                         </span>
 
                         <span className="flex items-center gap-1">
@@ -490,7 +805,27 @@ export const StudentAttendanceDetails = ({
 
                     </div>
 
-                    {!hasAttendanceData && (
+                    {loading && (
+                        <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#04204f]">
+                            <LoaderCircle size={14} className="animate-spin" />
+                            Loading attendance...
+                        </p>
+                    )}
+
+                    {!loading && error && (
+                        <p className="mt-3 text-center text-xs font-semibold text-red-600">
+                            {error}{" "}
+                            <button
+                                type="button"
+                                onClick={retry}
+                                className="font-bold underline"
+                            >
+                                Try again
+                            </button>
+                        </p>
+                    )}
+
+                    {!loading && !error && records.length === 0 && (
                         <p className="mt-3 text-center text-xs text-slate-400">
                             Attendance records are not available yet.
                         </p>
@@ -510,34 +845,38 @@ export const StudentAttendanceDetails = ({
                         </div>
 
                         <span className="whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                            {monthlyLateRecords.length} Records
+                            {lateRecords.length} Records
                         </span>
                     </div>
 
-                    {monthlyLateRecords.length > 0 ? (
-                        <div className="overflow-x-auto">
+                    {loading ? (
+                        <LoadingState text="Loading late entries..." />
+                    ) : error ? (
+                        <ErrorState message={error} onRetry={retry} />
+                    ) : lateRecords.length > 0 ? (
+                        <div className="max-h-[300px] overflow-auto">
                             <table className="w-full min-w-[330px] text-left text-xs sm:text-sm">
 
-                                <thead>
-                                    <tr className="bg-[#04204f] text-white">
-                                        <th className="rounded-l-lg px-3 py-2">Date</th>
-                                        <th className="px-3 py-2">Time</th>
-                                        <th className="rounded-r-lg px-3 py-2">Status</th>
+                                <thead className="sticky top-0 z-10">
+                                    <tr className="text-white">
+                                        <th className="rounded-l-lg bg-[#04204f] px-3 py-2">Date</th>
+                                        <th className="bg-[#04204f] px-3 py-2">Time</th>
+                                        <th className="rounded-r-lg bg-[#04204f] px-3 py-2">Status</th>
                                     </tr>
                                 </thead>
 
                                 <tbody>
-                                    {monthlyLateRecords.map((record, index) => (
+                                    {lateRecords.map((record) => (
                                         <tr
-                                            key={record.id || `${record.date}-${index}`}
+                                            key={record.date}
                                             className="border-b border-slate-100 transition hover:bg-slate-50"
                                         >
                                             <td className="whitespace-nowrap px-3 py-2 text-[#04204f]">
-                                                {record.date}
+                                                {formatDisplayDate(record.date)}
                                             </td>
 
                                             <td className="whitespace-nowrap px-3 py-2">
-                                                {record.time || "—"}
+                                                {formatTime(record.entryTime)}
                                             </td>
 
                                             <td className="px-3 py-2">
@@ -578,54 +917,45 @@ export const StudentAttendanceDetails = ({
                     </h2>
                 </div>
 
-                {monthlyAttendance.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[600px] text-left text-xs sm:text-sm">
+                {loading ? (
+                    <LoadingState text="Loading attendance history..." minHeight="min-h-[90px]" />
+                ) : error ? (
+                    <ErrorState message={error} onRetry={retry} minHeight="min-h-[90px]" />
+                ) : records.length > 0 ? (
+                    <div className="max-h-[400px] overflow-auto">
+                        <table className="w-full min-w-[420px] text-left text-xs sm:text-sm">
 
-                            <thead>
-                                <tr className="bg-[#04204f] text-white">
-                                    <th className="px-3 py-2">Date</th>
-                                    <th className="px-3 py-2">Status</th>
-                                    <th className="px-3 py-2">Entry Time</th>
-                                    <th className="px-3 py-2">Remarks</th>
+                            <thead className="sticky top-0 z-10">
+                                <tr className="text-white">
+                                    <th className="rounded-l-lg bg-[#04204f] px-3 py-2">Date</th>
+                                    <th className="bg-[#04204f] px-3 py-2">Status</th>
+                                    <th className="rounded-r-lg bg-[#04204f] px-3 py-2">Entry Time</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                {monthlyAttendance.map((record, index) => {
-                                    const isPresent =
-                                        record.status?.toLowerCase() === "present";
+                                {records.map((record) => (
+                                    <tr
+                                        key={record.date}
+                                        className="border-b border-slate-200 transition hover:bg-slate-50"
+                                    >
+                                        <td className="whitespace-nowrap px-3 py-2 font-medium text-[#04204f]">
+                                            {formatDisplayDate(record.date)}
+                                        </td>
 
-                                    return (
-                                        <tr
-                                            key={record.id || `${record.date}-${index}`}
-                                            className="border-b border-slate-200 transition hover:bg-slate-50"
-                                        >
-                                            <td className="whitespace-nowrap px-3 py-2 font-medium text-[#04204f]">
-                                                {record.date}
-                                            </td>
+                                        <td className="px-3 py-2">
+                                            <span
+                                                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLES[record.status] || "bg-slate-100 text-slate-600"}`}
+                                            >
+                                                {STATUS_LABELS[record.status] || record.status}
+                                            </span>
+                                        </td>
 
-                                            <td className="px-3 py-2">
-                                                <span
-                                                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${isPresent
-                                                            ? "bg-green-50 text-green-700"
-                                                            : "bg-red-50 text-red-600"
-                                                        }`}
-                                                >
-                                                    {record.status}
-                                                </span>
-                                            </td>
-
-                                            <td className="whitespace-nowrap px-3 py-2">
-                                                {record.entryTime || "—"}
-                                            </td>
-
-                                            <td className="px-3 py-2">
-                                                {record.remarks || "—"}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                        <td className="whitespace-nowrap px-3 py-2">
+                                            {formatTime(record.entryTime)}
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
 
                         </table>
