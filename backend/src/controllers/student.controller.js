@@ -187,6 +187,7 @@ export const insertStudents = async (req, res) => {
   const password_hash = await bcrypt.hash("12345678", 10);
 
   const studentValues = students.map((student) => {
+    const late_allowance = Number(student.distance_from_college_km) > 10 ? 4 : 2;
     return [
       student.roll_number,
       student.name,
@@ -198,6 +199,7 @@ export const insertStudents = async (req, res) => {
       student.section,
       uuidv4(),
       student.distance_from_college_km,
+      late_allowance,
     ];
   });
 
@@ -216,7 +218,8 @@ export const insertStudents = async (req, res) => {
         semester,
         section,
         barcode_id,
-        distance_from_college_km
+        distance_from_college_km,
+        late_allowance
     ) VALUES ?`,
       [studentValues],
     );
@@ -230,6 +233,10 @@ export const insertStudents = async (req, res) => {
     });
   } catch (error) {
     await connection.rollback();
+    return res.status(400).json({
+      success: false, 
+      message: "Students data insertion failed"
+    })
     throw error;
   } finally {
     connection.release();

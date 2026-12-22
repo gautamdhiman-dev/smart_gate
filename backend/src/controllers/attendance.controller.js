@@ -11,7 +11,7 @@ export const markAttendance = async (req, res) => {
   }
 
   const [students] = await pool.execute(
-    `SELECT student_id, roll_number, name, is_active
+    `SELECT student_id, roll_number, name, is_active, late_allowance
     FROM students 
     WHERE barcode_id = ? 
     LIMIT 1`,
@@ -51,7 +51,38 @@ export const markAttendance = async (req, res) => {
   }).format(now);
 
   const lateTime = "09:10:00";
-  const status = entryTime > lateTime ? "LATE" : "PRESENT";
+
+  // counting monthly late counts
+  const yearMonth = attendanceDate.slice(0, 7);
+  const monthStart = `${yearMonth}-01`;
+  const [year, month] = yearMonth.split("-").map(Number);
+  const nextMonthStart = new Date(Date.UTC(year, month, 1))
+    .toISOString()
+    .slice(0, 10);
+
+  const [lateCount] = await pool.execute(
+    `SELECT COUNT(*) AS monthly_late_count
+    FROM  attendance 
+    WHERE student_id = ?
+    AND attendance_date >= ?
+    AND attendance_date < ?
+    AND entry_time > ?`,
+    [student.student_id, monthStart, nextMonthStart, lateTime],
+  );
+
+  const monthlyLateCount = Number(lateCount[0].monthly_late_count);
+
+  let status,
+    isAllowed = true;
+
+  if (entryTime <= lateTime) {
+    status = "PRESENT";
+  } else if (monthlyLateCount < student.late_allowance) {
+    status = "LATE";
+  } else {
+    status = "NOT_ALLOWED";
+    isAllowed = false;
+  }
 
   try {
     const [result] = await pool.execute(
@@ -60,6 +91,21 @@ export const markAttendance = async (req, res) => {
     VALUES(?, ?, ?, ?)`,
       [student.student_id, attendanceDate, entryTime, status],
     );
+
+    if (!isAllowed) {
+      return res.status(403).json({
+        success: false,
+        message: "Entry not allowed. Monthly grace allowance exhausted.",
+        attendance: {
+          roll_number: student.roll_number,
+          name: student.name,
+          attendance_date: attendanceDate,
+          entry_time: entryTime,
+          status,
+        },
+      });
+    }
+
     return res.status(201).json({
       success: true,
       message: "Attendance marked successfully",
@@ -80,4 +126,90 @@ export const markAttendance = async (req, res) => {
     }
     throw error;
   }
+};
+
+export const getTodayAttendanceSummary = async (req, res) => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const [summary] = await pool.execute(
+    `SELECT COUNT(*) AS total_scans,
+    SUM(status = "PRESENT") AS present_count,
+    SUM(status = "LATE") AS late_count,
+    SUM(status = "NOT_ALLOWED") AS not_allowed_count,
+    SUM(status = "ABSENT") AS absent_count
+    FROM attendance
+    WHERE attendance_date = ?`,
+    [today],
+  );
+  return res.status(200).json({
+    success: true,
+    date: today,
+    summary: summary[0],
+  });
+};
+
+export const getDepartmentAttendanceSummary = async (req, res) => {
+  const today = Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const [departments] = await pool.execute(
+    `SELECT
+       d.department_code,
+       COUNT(a.attendance_id) AS total_scans,
+       SUM(a.status = 'PRESENT') AS present_count,
+       SUM(a.status = 'LATE') AS late_count,
+       SUM(a.status = 'NOT_ALLOWED') AS not_allowed_count,
+       SUM(a.status = 'ABSENT') AS absent_count
+     FROM departments d
+     LEFT JOIN students s
+       ON s.department_id = d.department_id
+       AND s.is_active = 1
+     LEFT JOIN attendance a
+       ON a.student_id = s.student_id
+       AND a.attendance_date = ?
+     GROUP BY d.department_id, d.department_code
+     ORDER BY d.department_code`,
+    [today],
+  );
+  return res.status(200).json({
+    success: true,
+    date: today,
+    departments,
+  });
+};
+
+export const getDateAttendanceSummary = async (req, res) => {
+  const { date } = req.query;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a valid date in YYYY-MM-DD format",
+    });
+  }
+
+  const [summary] = await pool.execute(
+    `SELECT COUNT(*) AS total_scans,
+    SUM(status = 'PRESENT') AS present_count,
+       SUM(status = 'LATE') AS late_count,
+       SUM(status = 'NOT_ALLOWED') AS not_allowed_count,
+       SUM(status = 'ABSENT') AS absent_count
+       FROM attendance
+       WHERE attendance_date = ?`,
+    [date],
+  );
+
+  return res.status(200).json({
+    success: true,
+    date,
+    summary: summary[0],
+  });
 };
