@@ -62,13 +62,14 @@ const normalizeTodaySummary = (response) => {
     const source = response?.summary ?? response?.data ?? response ?? {};
 
     return {
-        total: source.total_students ?? null,
-        present: toNumber(source.total_present ?? source.present),
-        late: toNumber(source.total_late ?? source.late),
-        absent: toNumber(source.total_absent ?? source.absent),
-        notAllowed: toNumber(
-            source.total_not_allowed ?? source.not_allowed
-        ),
+        total:
+            source.total_scans !== undefined && source.total_scans !== null
+                ? toNumber(source.total_scans)
+                : null,
+        present: toNumber(source.present_count),
+        late: toNumber(source.late_count),
+        absent: toNumber(source.absent_count),
+        notAllowed: toNumber(source.not_allowed_count),
     };
 };
 
@@ -245,7 +246,7 @@ export const AdminDashboard = () => {
 
     const statCards = [
         {
-            label: "Total Students",
+            label: "Total Scans Today",
             value: formatValue(summary?.total),
             icon: GraduationCap,
         },
