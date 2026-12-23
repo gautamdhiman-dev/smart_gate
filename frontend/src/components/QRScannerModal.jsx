@@ -265,9 +265,8 @@ export const QRScannerModal = ({ open, onClose, onExit }) => {
               <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-red-200 bg-red-50 p-5 text-center">
                 <XCircle size={44} className="text-red-600" />
                 <p className="text-lg font-bold text-red-700">
-                  Attendance not marked
+                  {errorMsg}
                 </p>
-                <p className="text-sm text-red-700/80">{errorMsg}</p>
               </div>
             )}
 
