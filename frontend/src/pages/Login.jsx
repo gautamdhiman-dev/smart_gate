@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer, toast, Slide } from 'react-toastify';
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { CircleCheck, CircleX, TriangleAlert, Info } from "lucide-react";
+import "react-toastify/dist/ReactToastify.css";
 import {
     User,
     Mail,
@@ -115,9 +117,29 @@ export const Login = () => {
         <>
             <ToastContainer
                 position="top-center"
-                style={{
-                    top: "20%",
-                    left: "50%",
+                autoClose={3000}
+                theme="light"
+                transition={Slide}
+                newestOnTop
+                closeOnClick
+                pauseOnHover
+                draggable
+                className="!w-[380px] !max-w-[90vw]"
+                toastClassName="!bg-[#f8f9fb] !text-[#04204f] !border-2 !border-[#f2b632] !rounded-xl !shadow-lg !min-h-[64px] !px-4 !py-3"
+                bodyClassName="!m-0 !p-0 !text-[15px] !font-medium"
+                progressClassName="!bg-[#f2b632] !h-[3px]"
+                style={{ top: "20%" }}
+                icon={({ type }) => {
+                    switch (type) {
+                        case "success":
+                            return <CircleCheck className="text-green-600" size={26} />;
+                        case "error":
+                            return <CircleX className="text-red-600" size={26} />;
+                        case "warning":
+                            return <TriangleAlert className="text-amber-600" size={26} />;
+                        default:
+                            return <Info className="text-[#04204f]" size={26} />;
+                    }
                 }}
             />
             <main className="flex min-h-[calc(100vh-88px)] sm:min-h-[calc(100vh-104px)] flex-col items-center justify-center bg-[#04204f] px-4 py-4 sm:py-6">

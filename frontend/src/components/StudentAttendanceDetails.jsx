@@ -26,7 +26,6 @@ import { useAuth } from "../context/AuthContext";
 
 const API_BASE = "http://localhost:3000/api";
 
-// AdminLayout bhi isi key ko clear karta hai (Back to Students par)
 const MONTH_STORAGE_KEY = "admin.attendance.month";
 
 const MONTH_NAMES = [
@@ -165,7 +164,7 @@ export const StudentAttendanceDetails = ({
     const isCurrentMonth =
         year === today.getFullYear() && month === today.getMonth();
 
-    // Selected month ko sessionStorage me save karo
+    // to store Selected month in sessionStorage
     useEffect(() => {
         if (!rollNumber) return;
 
@@ -174,8 +173,8 @@ export const StudentAttendanceDetails = ({
                 MONTH_STORAGE_KEY,
                 JSON.stringify({ roll: rollNumber, month: monthKey })
             );
-        } catch {
-            // storage unavailable
+        } catch(e) {
+            console.log('Error occur ', e)
         }
     }, [rollNumber, monthKey]);
 
@@ -323,8 +322,8 @@ export const StudentAttendanceDetails = ({
     };
 
     /* ---------- Admin: Late allowed count ---------- */
-
-    const lateAllowedCount = student?.late_allowed_count;
+    
+    const lateAllowedCount = student?.late_allowance;
 
     const [isEditingLate, setIsEditingLate] = useState(false);
     const [lateDraft, setLateDraft] = useState("");
@@ -357,12 +356,12 @@ export const StudentAttendanceDetails = ({
             setSavingLate(true);
 
             const response = await fetch(
-                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/late-allowed-count`,
+                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/late-allowance`,
                 {
                     method: "PATCH",
                     credentials: "include",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ late_allowed_count: value }),
+                    body: JSON.stringify({ lateCount: value }),
                 }
             );
 
@@ -375,7 +374,7 @@ export const StudentAttendanceDetails = ({
             }
 
             // Parent ka student update karo (sessionStorage me bhi save ho jayega)
-            onStudentUpdate?.({ ...student, late_allowed_count: value });
+            onStudentUpdate?.({ ...student, late_allowance: value });
 
             toast.success("Late allowed count updated.");
             cancelEditingLate();
