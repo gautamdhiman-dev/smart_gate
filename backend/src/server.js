@@ -1,6 +1,6 @@
 import app from "./app.js";
 import env from "./config/env.js";
-import "./jobs/attendance.cron.js";
+import { checkAbsenceJob } from "./jobs/attendance.cron.js";
 import pool from "./config/db.js";
 
 const startServer = async () => {
@@ -8,6 +8,7 @@ const startServer = async () => {
     const connection = await pool.getConnection();
     console.log("TiDB connected successfully!");
     connection.release();
+    await checkAbsenceJob()
     app.listen(env.PORT, () => {
       console.log("Server is running...");
     });

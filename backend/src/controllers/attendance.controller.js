@@ -202,7 +202,22 @@ export const getMonthlyAttendanceSummary = async (req, res) => {
     .toISOString()
     .slice(0, 10);
 
-  const total_days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const today = Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const currentMonth = today.slice(0, 7);
+
+  let total_days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+
+  if (month > currentMonth) {
+    total_days = 0;
+  } else if (month === currentMonth) {
+    total_days = Number(today.slice(8, 10));
+  }
 
   const [result] = await pool.execute(
     `SELECT DATE_FORMAT(attendance_date, '%Y-%m-%d') AS date,
