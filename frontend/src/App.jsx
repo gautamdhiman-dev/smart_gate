@@ -9,7 +9,14 @@ import { AdminLayout } from "./pages/AdminLayout";
 import { TeacherProfile } from "./pages/TeacherProfile";
 import { StudentProfile } from "./pages/StudentProfile";
 import { StudentsProvider } from "./context/StudentsContext";
-import { ToastContainer } from "react-toastify";
+import { ToastContainer, Slide } from "react-toastify";
+import {
+  CircleCheck,
+  CircleX,
+  TriangleAlert,
+  Info
+} from "lucide-react";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
 
@@ -17,9 +24,29 @@ function App() {
     <>
       <ToastContainer
         position="top-center"
-        style={{
-          top: "30%",
-          left: "60%",
+        autoClose={3000}
+        theme="light"
+        transition={Slide}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        draggable
+        className="!w-[380px] !max-w-[90vw]"
+        toastClassName="!bg-[#f8f9fb] !text-[#04204f] !border-2 !border-[#f2b632] !rounded-xl !shadow-lg !min-h-[64px] !px-4 !py-3"
+        bodyClassName="!m-0 !p-0 !text-[15px] !font-medium"
+        progressClassName="!bg-[#f2b632] !h-[3px]"
+        style={{ top: "20%" }}
+        icon={({ type }) => {
+          switch (type) {
+            case "success":
+              return <CircleCheck className="text-green-600" size={26} />;
+            case "error":
+              return <CircleX className="text-red-600" size={26} />;
+            case "warning":
+              return <TriangleAlert className="text-amber-600" size={26} />;
+            default:
+              return <Info className="text-[#04204f]" size={26} />;
+          }
         }}
       />
       <Navbar />

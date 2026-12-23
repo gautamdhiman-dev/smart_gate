@@ -26,7 +26,6 @@ import { useAuth } from "../context/AuthContext";
 
 const API_BASE = "http://localhost:3000/api";
 
-// AdminLayout bhi isi key ko clear karta hai (Back to Students par)
 const MONTH_STORAGE_KEY = "admin.attendance.month";
 
 const MONTH_NAMES = [
@@ -165,7 +164,7 @@ export const StudentAttendanceDetails = ({
     const isCurrentMonth =
         year === today.getFullYear() && month === today.getMonth();
 
-    // Selected month ko sessionStorage me save karo
+    // to store Selected month in sessionStorage
     useEffect(() => {
         if (!rollNumber) return;
 
@@ -174,8 +173,8 @@ export const StudentAttendanceDetails = ({
                 MONTH_STORAGE_KEY,
                 JSON.stringify({ roll: rollNumber, month: monthKey })
             );
-        } catch {
-            // storage unavailable
+        } catch(e) {
+            console.log('Error occur ', e)
         }
     }, [rollNumber, monthKey]);
 
@@ -357,7 +356,7 @@ export const StudentAttendanceDetails = ({
             setSavingLate(true);
 
             const response = await fetch(
-                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/late-allowed-count`,
+                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/late-allowance`,
                 {
                     method: "PATCH",
                     credentials: "include",
