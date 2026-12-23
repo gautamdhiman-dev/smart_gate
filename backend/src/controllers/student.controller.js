@@ -187,7 +187,8 @@ export const insertStudents = async (req, res) => {
   const password_hash = await bcrypt.hash("12345678", 10);
 
   const studentValues = students.map((student) => {
-    const late_allowance = Number(student.distance_from_college_km) > 10 ? 4 : 2;
+    const late_allowance =
+      Number(student.distance_from_college_km) > 10 ? 4 : 2;
     return [
       student.roll_number,
       student.name,
@@ -234,9 +235,9 @@ export const insertStudents = async (req, res) => {
   } catch (error) {
     await connection.rollback();
     return res.status(400).json({
-      success: false, 
-      message: "Students data insertion failed"
-    })
+      success: false,
+      message: "Students data insertion failed",
+    });
     throw error;
   } finally {
     connection.release();
@@ -393,5 +394,52 @@ export const getStudentAttendance = async (req, res) => {
     month,
     summary,
     attendance,
+  });
+};
+
+export const updateLateAllowanceCount = async (req, res) => {
+  const { rollNumber } = req.params;
+  const { lateCount } = req.body;
+
+  if (
+    !rollNumber ||
+    lateCount === undefined ||
+    lateCount === null ||
+    !Number.isInteger(Number(lateCount)) ||
+    Number(lateCount) < 0
+  ) {
+    return res.status(400).json({
+      success: false,
+      message:
+        "Please provide a valid roll number and non-negative integer late allowance",
+    });
+  }
+
+  const [students] = await pool.execute(
+    `SELECT student_id
+    FROM students
+    WHERE roll_number = ?
+    LIMIT 1`,
+    [rollNumber],
+  );
+
+  if (students.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+
+  await pool.execute(
+    `UPDATE students
+    SET late_allowance = ?
+    WHERE roll_number = ?`,
+    [lateCount, rollNumber],
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "Late allowance updated successfully",
   });
 };
