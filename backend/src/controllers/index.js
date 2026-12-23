@@ -18,7 +18,7 @@ import {
   markAttendance,
   getTodayAttendanceSummary,
   getDepartmentAttendanceSummary,
-  getDateAttendanceSummary,
+  getMonthlyAttendanceSummary,
 } from "./attendance.controller.js";
 
 export default {
@@ -35,5 +35,5 @@ export default {
   markAttendance,
   getTodayAttendanceSummary,
   getDepartmentAttendanceSummary,
-  getDateAttendanceSummary,
+  getMonthlyAttendanceSummary,
 };

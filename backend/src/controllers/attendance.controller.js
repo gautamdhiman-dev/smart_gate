@@ -187,29 +187,55 @@ export const getDepartmentAttendanceSummary = async (req, res) => {
   });
 };
 
-export const getDateAttendanceSummary = async (req, res) => {
-  const { date } = req.query;
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+export const getMonthlyAttendanceSummary = async (req, res) => {
+  const { month } = req.query;
+  if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     return res.status(400).json({
       success: false,
-      message: "Please provide a valid date in YYYY-MM-DD format",
+      message: "Please provide a valid date in YYYY-MM format",
     });
   }
 
-  const [summary] = await pool.execute(
-    `SELECT COUNT(*) AS total_scans,
-    SUM(status = 'PRESENT') AS present_count,
-       SUM(status = 'LATE') AS late_count,
-       SUM(status = 'NOT_ALLOWED') AS not_allowed_count,
-       SUM(status = 'ABSENT') AS absent_count
+  const [year, monthNumber] = month.split("-").map(Number);
+  const startDate = `${month}-01`;
+  const nextMonthDate = new Date(Date.UTC(year, monthNumber, 1))
+    .toISOString()
+    .slice(0, 10);
+
+  const total_days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+
+  const [result] = await pool.execute(
+    `SELECT DATE_FORMAT(attendance_date, '%Y-%m-%d') AS date,
+    SUM(status = 'PRESENT') AS present,
+       SUM(status = 'LATE') AS late,
+       SUM(status = 'NOT_ALLOWED') AS not_allowed,
+       SUM(status = 'ABSENT') AS absent
        FROM attendance
-       WHERE attendance_date = ?`,
-    [date],
+       WHERE attendance_date >= ?
+       AND attendance_date < ?
+       GROUP BY attendance_date
+       ORDER BY attendance_date`,
+    [startDate, nextMonthDate],
   );
+
+  const attendanceMap = new Map(result.map((row) => [row.date, row]));
+
+  const chart = [];
+
+  for (let day = 1; day <= total_days; day++) {
+    const date = `${month}-${String(day).padStart(2, "0")}`;
+    const record = attendanceMap.get(date);
+    chart.push({
+      date,
+      present: Number(record?.present || 0),
+      late: Number(record?.late || 0),
+      absent: Number(record?.absent || 0),
+      not_allowed: Number(record?.not_allowed || 0),
+    });
+  }
 
   return res.status(200).json({
     success: true,
-    date,
-    summary: summary[0],
+    chart,
   });
 };
