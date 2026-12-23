@@ -41,4 +41,11 @@ router.get(
   asyncHandler(controllers.getStudentAttendance),
 );
 
+router.patch(
+  "/:rollNumber/late-allowance",
+  authMiddleware,
+  authorizeAdmin,
+  asyncHandler(controllers.updateLateAllowanceCount),
+);
+
 export default router;

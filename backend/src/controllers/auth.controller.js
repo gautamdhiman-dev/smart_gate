@@ -98,6 +98,7 @@ export const studentLogin = async (req, res) => {
       s.barcode_id,
       s.section,
       s.distance_from_college_km,
+      s.late_allowance,
       d.department_name,
       d.department_code
    FROM students s
@@ -178,6 +179,7 @@ export const studentLogin = async (req, res) => {
       distanceFromCollege: student.distance_from_college_km,
       barcode_id: student.barcode_id,
       role: "STUDENT",
+      late_allowance: student.late_allowance,
     },
   });
 };
