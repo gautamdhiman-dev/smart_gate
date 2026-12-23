@@ -297,6 +297,7 @@ export const getStudentsbyRollNumber = async (req, res) => {
         s.section,
         s.distance_from_college_km,
         s.is_active,
+        s.late_allowance,
         d.department_name,
         d.department_code
     FROM students s
