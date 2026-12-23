@@ -1,6 +1,7 @@
 import app from "./app.js";
 import env from "./config/env.js";
 import "./jobs/attendance.cron.js";
+import pool from "./config/db.js";
 
 const startServer = async () => {
   try {

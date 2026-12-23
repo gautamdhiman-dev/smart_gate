@@ -13,6 +13,6 @@ router.get(
   "/summary/departments",
   asyncHandler(controllers.getDepartmentAttendanceSummary),
 );
-router.get("/summary/date", asyncHandler(controllers.getDateAttendanceSummary));
+router.get("/summary/date", asyncHandler(controllers.getMonthlyAttendanceSummary));
 
 export default router;
