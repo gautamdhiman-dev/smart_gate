@@ -322,8 +322,8 @@ export const StudentAttendanceDetails = ({
     };
 
     /* ---------- Admin: Late allowed count ---------- */
-
-    const lateAllowedCount = student?.late_allowed_count;
+    
+    const lateAllowedCount = student?.late_allowance;
 
     const [isEditingLate, setIsEditingLate] = useState(false);
     const [lateDraft, setLateDraft] = useState("");
@@ -361,7 +361,7 @@ export const StudentAttendanceDetails = ({
                     method: "PATCH",
                     credentials: "include",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ late_allowed_count: value }),
+                    body: JSON.stringify({ lateCount: value }),
                 }
             );
 
@@ -374,7 +374,7 @@ export const StudentAttendanceDetails = ({
             }
 
             // Parent ka student update karo (sessionStorage me bhi save ho jayega)
-            onStudentUpdate?.({ ...student, late_allowed_count: value });
+            onStudentUpdate?.({ ...student, late_allowance: value });
 
             toast.success("Late allowed count updated.");
             cancelEditingLate();
