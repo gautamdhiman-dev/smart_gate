@@ -1,55 +1,60 @@
-import {
-    Users,
-    GraduationCap,
-    ArrowRight,
-    LoaderCircle
-} from "lucide-react";
-
-import { useStudents } from "../context/StudentsContext";
+import { useState } from "react";
+import { Users, LoaderCircle, Plus } from "lucide-react";
 import { toast } from "react-toastify";
 
-const departments = [
-    {
-        name: "BCA",
-        fullName: "Bachelor of Computer Applications",
-    },
-    {
-        name: "BCA-AI",
-        fullName: "Bachelor of Computer Applications - AI",
-    },
-    {
-        name: "BCA-CTIS",
-        fullName: "Bachelor of Computer Applications - CTIS",
-    },
-    {
-        name: "MCA",
-        fullName: "Master of Computer Applications",
-    },
-    {
-        name: "BBA",
-        fullName: "Bachelor of Business Administration",
-    },
-    {
-        name: "MBA",
-        fullName: "Master of Business Administration",
-    },
-];
+import { useStudents } from "../context/StudentsContext";
+import { useDepartments } from "../context/DepartmentsContext";
+import { DepartmentCard } from "./DepartmentCard";
+import { AddDepartmentModal, ConfirmDialog } from "./DepartmentDialogs";
 
-export const ManageStudents = ({ onDepartmentSelect }) => {
+export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
+
+    const { loading: studentsLoading, loadStudents } = useStudents();
 
     const {
+        departments,
         loading,
-        loadStudents
-    } = useStudents();
+        error,
+        allCodes,
+        reload,
+        addDepartment,
+        removeDepartment,
+    } = useDepartments();
+
+    const [showAdd, setShowAdd] = useState(false);
+    const [toDelete, setToDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
 
     const handleDepartmentClick = async (department) => {
-        try {
-            await loadStudents(department);
-            onDepartmentSelect(department)
+        // Courses hain -> students ki API nahi, sirf courses wali screen khulegi
+        if (department.courses.length > 0) {
+            onCoursesSelect(department.code);
+            return;
+        }
 
+        // Courses nahi hain -> seedha students load karke list screen kholo
+        try {
+            await loadStudents(department.code);
+            onDepartmentSelect(department.code);
         } catch (err) {
             console.error("Department students fetch failed:", err);
-            toast.error(`Failed to load ${department} students.`);
+            toast.error(`Failed to load ${department.code} students.`);
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        try {
+            setDeleting(true);
+
+            await removeDepartment(toDelete.code);
+
+            toast.success(`${toDelete.code} removed.`);
+            setToDelete(null);
+        } catch (err) {
+            console.error("Remove department failed:", err);
+            toast.error(err.message || "Unable to remove department.");
+        } finally {
+            setDeleting(false);
         }
     };
 
@@ -74,77 +79,88 @@ export const ManageStudents = ({ onDepartmentSelect }) => {
                 Select a Department to view students
             </p>
 
-            {/* Department Cards */}
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {loading ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-10 text-sm text-[#04204f]">
+                    <LoaderCircle size={20} className="animate-spin" />
+                    <span className="font-semibold">Loading departments...</span>
+                </div>
 
-                {departments.map((department) => {
+            ) : error ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-center">
+                    <p className="text-sm font-semibold text-red-600">
+                        {error}
+                    </p>
 
-                    const isLoading = loading[department.name];
+                    <button
+                        type="button"
+                        onClick={reload}
+                        className="mt-3 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#04204f] transition hover:bg-slate-50"
+                    >
+                        Try again
+                    </button>
+                </div>
 
-                    return (
+            ) : (
+                <>
+                    {departments.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                            {departments.map((department) => (
+                                <DepartmentCard
+                                    key={department.code}
+                                    code={department.code}
+                                    courseName={department.courseName}
+                                    loading={Boolean(studentsLoading[department.code])}
+                                    deleting={deleting && toDelete?.code === department.code}
+                                    onClick={() => handleDepartmentClick(department)}
+                                    onDelete={() => setToDelete(department)}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="rounded-xl bg-slate-50 py-10 text-center text-sm font-semibold text-slate-500">
+                            No departments added yet.
+                        </p>
+                    )}
+
+                    {/* Add Department */}
+                    <div className="mt-6 flex justify-end">
                         <button
                             type="button"
-                            key={department.name}
-                            disabled={isLoading}
-                            onClick={() => handleDepartmentClick(department.name)}
-                            className="group flex min-h-[125px] w-full items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 text-left shadow-sm transition-colors duration-200 hover:border-[#f2b632] disabled:cursor-wait disabled:opacity-70 sm:px-6"
+                            onClick={() => setShowAdd(true)}
+                            className="flex items-center gap-2 rounded-lg bg-[#04204f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#f2b632] hover:text-[#04204f]"
                         >
-
-                            {/* Graduation Icon */}
-                            <div className="flex shrink-0 items-center justify-center">
-                                <GraduationCap
-                                    size={62}
-                                    strokeWidth={1.8}
-                                    className="text-[#04204f]"
-                                    fill="#04204f"
-                                />
-                            </div>
-
-                            {/* Vertical Divider */}
-                            <div className="h-14 w-px shrink-0 bg-slate-300" />
-
-                            {/* Department Details */}
-                            <div className="min-w-0 flex-1">
-
-                                <h2 className="mb-1 text-lg font-bold text-[#04204f] sm:text-xl">
-                                    {department.name}
-                                </h2>
-
-                                <p className="text-xs font-semibold leading-5 text-slate-500 sm:text-sm">
-                                    {department.fullName}
-                                </p>
-
-                                {isLoading && (
-                                    <p className="mt-1 text-xs font-medium text-[#04204f]">
-                                        Loading students...
-                                    </p>
-                                )}
-
-
-                            </div>
-
-                            {/* Arrow / Loader */}
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#04204f] text-white transition-colors duration-200 group-hover:bg-[#f2b632] group-hover:text-[#04204f]">
-
-                                {isLoading ? (
-                                    <LoaderCircle
-                                        size={21}
-                                        className="animate-spin"
-                                    />
-                                ) : (
-                                    <ArrowRight
-                                        size={21}
-                                        strokeWidth={2.5}
-                                    />
-                                )}
-
-                            </div>
-
+                            <Plus size={18} />
+                            Add Department
                         </button>
-                    );
-                })}
+                    </div>
+                </>
+            )}
 
-            </div>
+            {showAdd && (
+                <AddDepartmentModal
+                    title="Add Department"
+                    existingCodes={allCodes}
+                    onSubmit={async (values) => {
+                        await addDepartment(values);
+                        toast.success(`${values.code} added.`);
+                    }}
+                    onClose={() => setShowAdd(false)}
+                />
+            )}
+
+            {toDelete && (
+                <ConfirmDialog
+                    title={`Remove ${toDelete.code}?`}
+                    message={
+                        toDelete.courses.length > 0
+                            ? `${toDelete.code} and its ${toDelete.courses.length} course(s) will be removed.`
+                            : `${toDelete.code} will be removed.`
+                    }
+                    loading={deleting}
+                    onConfirm={handleConfirmDelete}
+                    onCancel={() => setToDelete(null)}
+                />
+            )}
         </div>
     );
 };
