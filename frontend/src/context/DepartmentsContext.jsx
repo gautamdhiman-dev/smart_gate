@@ -13,12 +13,14 @@ const DepartmentsContext = createContext(null);
 
 const normalizeDepartments = (list) =>
     (Array.isArray(list) ? list : []).map((department) => ({
-        code: department.code,
-        courseName: department.courseName,
+        id: department.department_id,
+        code: department.department_code,
+        courseName: department.department_name,
         courses: (Array.isArray(department.courses) ? department.courses : []).map(
             (course) => ({
-                code: course.code,
-                courseName: course.courseName,
+                id: course.course_id,
+                code: course.course_code,
+                courseName: course.course_name,
             })
         ),
     }));
@@ -44,6 +46,7 @@ export const DepartmentsProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
+    // silent = true: add/remove ke baad list chupchaap refresh (spinner nahi)
     const loadDepartments = useCallback(async ({ silent = false, signal } = {}) => {
         try {
             if (!silent) {
@@ -80,7 +83,7 @@ export const DepartmentsProvider = ({ children }) => {
         return () => controller.abort();
     }, [loadDepartments]);
 
-    // Add / Remove features
+    /* ---------- Add / Remove ---------- */
 
     const addDepartment = async ({ code, courseName }) => {
         await request(DEPARTMENTS_API, {
@@ -166,7 +169,7 @@ export const DepartmentsProvider = ({ children }) => {
             addCourse,
             removeCourse,
         }),
-        
+
         [departments, loading, error, allCodes, findDepartment, loadDepartments]
     );
 
