@@ -22,6 +22,8 @@ import {
   getMonthlyAttendanceSummary,
 } from "./attendance.controller.js";
 
+import { getDepartments } from "./department.controller.js";
+
 export default {
   adminLogin,
   studentLogin,
@@ -37,5 +39,6 @@ export default {
   getTodayAttendanceSummary,
   getDepartmentAttendanceSummary,
   getMonthlyAttendanceSummary,
-  updateLateAllowanceCount
+  updateLateAllowanceCount,
+  getDepartments
 };
