@@ -14,31 +14,12 @@ import {
 import { toast } from "react-toastify";
 
 import { useStudents } from "../context/StudentsContext";
-
-const departments = {
-  BCA: {
-    fullName: "Bachelor of Computer Applications",
-  },
-  MCA: {
-    fullName: "Master of Computer Applications",
-  },
-  BBA: {
-    fullName: "Bachelor of Business Administration",
-  },
-  MBA: {
-    fullName: "Master of Business Administration",
-  },
-  "BCA-AI": {
-    fullName: "Bachelor of Computer Applications - AI",
-  },
-  "BCA-CTIS": {
-    fullName: "Bachelor of Computer Applications - CTIS",
-  },
-};
+import { useDepartments } from "../context/DepartmentsContext";
 
 export const DepartmentStudents = ({
   department,
   onBack,
+  onOpenCourses,
   onStudentSelect,
 
   selectedSemester,
@@ -59,16 +40,25 @@ export const DepartmentStudents = ({
     loadStudents,
   } = useStudents();
 
+  const {
+    findDepartment,
+    loading: departmentsLoading,
+  } = useDepartments();
+
   const [loadingRollNumber, setLoadingRollNumber] = useState(null);
 
   const departmentName = decodeURIComponent(department || "");
-  const departmentInfo = departments[departmentName];
+
+  const found = findDepartment(departmentName);
+  const departmentInfo = found?.department;
+
+  const courseGroup =
+    found?.parent ??
+    (departmentInfo?.courses?.length > 0 ? departmentInfo : null);
 
   const departmentStudents = students[departmentName] || [];
   const isLoading = loading[departmentName];
 
-  // Load students if the page is opened directly or refreshed.
-  // If already cached, loadStudents will return the cached data.
   useEffect(() => {
     if (!departmentInfo) return;
 
@@ -156,6 +146,15 @@ export const DepartmentStudents = ({
     }
   };
 
+  if (departmentsLoading) {
+    return (
+      <div className="flex items-center justify-center gap-2 p-10 text-sm text-[#04204f]">
+        <LoaderCircle size={20} className="animate-spin" />
+        <span className="font-semibold">Loading...</span>
+      </div>
+    );
+  }
+
   if (!departmentInfo) {
     return (
       <div className="p-8 text-center">
@@ -164,7 +163,7 @@ export const DepartmentStudents = ({
         </h2>
 
         <Link
-          to="/admin/manage-students"
+          to="/admin/students"
           className="mt-4 inline-block font-semibold text-[#04204f] underline"
         >
           Back to Manage Students
@@ -193,6 +192,20 @@ export const DepartmentStudents = ({
           Manage Students
         </button>
 
+        {courseGroup && (
+          <>
+            <ChevronRight size={15} className="text-slate-400" />
+
+            <button
+              type="button"
+              onClick={() => onOpenCourses?.(courseGroup.code)}
+              className="font-semibold transition hover:text-[#f2b632]"
+            >
+              {courseGroup.code} Courses
+            </button>
+          </>
+        )}
+
         <ChevronRight size={15} className="text-slate-400" />
 
         <span className="font-bold">{departmentName}</span>
@@ -216,7 +229,7 @@ export const DepartmentStudents = ({
           </h1>
 
           <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
-            {departmentInfo.fullName}
+            {departmentInfo.courseName}
           </p>
         </div>
       </div>

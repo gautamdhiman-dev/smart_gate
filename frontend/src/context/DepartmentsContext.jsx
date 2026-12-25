@@ -1,0 +1,190 @@
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useState,
+} from "react";
+
+const DEPARTMENTS_API = "http://localhost:3000/api/departments";
+
+const DepartmentsContext = createContext(null);
+
+const normalizeDepartments = (list) =>
+    (Array.isArray(list) ? list : []).map((department) => ({
+        code: department.code,
+        courseName: department.courseName,
+        courses: (Array.isArray(department.courses) ? department.courses : []).map(
+            (course) => ({
+                code: course.code,
+                courseName: course.courseName,
+            })
+        ),
+    }));
+
+const request = async (url, options = {}) => {
+    const response = await fetch(url, {
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        ...options,
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || "Something went wrong.");
+    }
+
+    return data;
+};
+
+export const DepartmentsProvider = ({ children }) => {
+    const [departments, setDepartments] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const loadDepartments = useCallback(async ({ silent = false, signal } = {}) => {
+        try {
+            if (!silent) {
+                setLoading(true);
+                setError(null);
+            }
+
+            const data = await request(DEPARTMENTS_API, {
+                method: "GET",
+                signal,
+            });
+
+            setDepartments(normalizeDepartments(data.departments));
+        } catch (err) {
+            if (err.name === "AbortError") return;
+
+            console.error("Departments Error:", err);
+
+            if (!silent) {
+                setError(err.message || "Unable to load departments.");
+            }
+        } finally {
+            if (!signal?.aborted) {
+                setLoading(false);
+            }
+        }
+    }, []);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        loadDepartments({ signal: controller.signal });
+
+        return () => controller.abort();
+    }, [loadDepartments]);
+
+    // Add / Remove features
+
+    const addDepartment = async ({ code, courseName }) => {
+        await request(DEPARTMENTS_API, {
+            method: "POST",
+            body: JSON.stringify({ code, courseName }),
+        });
+
+        await loadDepartments({ silent: true });
+    };
+
+    const removeDepartment = async (code) => {
+        await request(`${DEPARTMENTS_API}/${encodeURIComponent(code)}`, {
+            method: "DELETE",
+        });
+
+        await loadDepartments({ silent: true });
+    };
+
+    const addCourse = async (departmentCode, { code, courseName }) => {
+        await request(
+            `${DEPARTMENTS_API}/${encodeURIComponent(departmentCode)}/courses`,
+            {
+                method: "POST",
+                body: JSON.stringify({ code, courseName }),
+            }
+        );
+
+        await loadDepartments({ silent: true });
+    };
+
+    const removeCourse = async (departmentCode, courseCode) => {
+        await request(
+            `${DEPARTMENTS_API}/${encodeURIComponent(departmentCode)}/courses/${encodeURIComponent(courseCode)}`,
+            { method: "DELETE" }
+        );
+
+        await loadDepartments({ silent: true });
+    };
+
+    const findDepartment = useCallback(
+        (code) => {
+            for (const department of departments) {
+                if (department.code === code) {
+                    return { department, parent: null };
+                }
+
+                const course = department.courses.find(
+                    (item) => item.code === code
+                );
+
+                if (course) {
+                    return {
+                        department: { ...course, courses: [] },
+                        parent: department,
+                    };
+                }
+            }
+
+            return null;
+        },
+        [departments]
+    );
+
+    const allCodes = useMemo(
+        () =>
+            departments.flatMap((department) => [
+                department.code,
+                ...department.courses.map((course) => course.code),
+            ]),
+        [departments]
+    );
+
+    const value = useMemo(
+        () => ({
+            departments,
+            loading,
+            error,
+            allCodes,
+            reload: () => loadDepartments(),
+            findDepartment,
+            addDepartment,
+            removeDepartment,
+            addCourse,
+            removeCourse,
+        }),
+        
+        [departments, loading, error, allCodes, findDepartment, loadDepartments]
+    );
+
+    return (
+        <DepartmentsContext.Provider value={value}>
+            {children}
+        </DepartmentsContext.Provider>
+    );
+};
+
+export const useDepartments = () => {
+    const context = useContext(DepartmentsContext);
+
+    if (!context) {
+        throw new Error(
+            "useDepartments must be used inside a DepartmentsProvider"
+        );
+    }
+
+    return context;
+};

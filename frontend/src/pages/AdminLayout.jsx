@@ -9,8 +9,10 @@ import { AdminDashboard } from "../components/AdminDashboard";
 import { AdminSettings } from "../components/AdminSettings";
 import { ManageStudents } from "../components/ManageStudents";
 import { ManageTeachers } from "../components/ManageTeachers";
+import { DepartmentCourses } from "../components/DepartmentCourses";
 import { DepartmentStudents } from "../components/DepartmentStudents";
 import { StudentAttendanceDetails } from "../components/StudentAttendanceDetails";
+import { DepartmentsProvider } from "../context/DepartmentsContext";
 
 // Page and URL mapping
 const PAGE_ROUTES = {
@@ -20,24 +22,28 @@ const PAGE_ROUTES = {
   dashboard: "/admin/dashboard",
   settings: "/admin/settings",
   students: "/admin/students",
+  departmentCourses: (department) =>
+    `/admin/students/courses/${encodeURIComponent(department)}`,
   departmentStudents: (department) =>
     `/admin/students/${encodeURIComponent(department)}`,
   studentAttendanceDetails: "/admin/students/details",
   teachers: "/admin/teachers",
 };
 
-// sessionStorage keys (tab band hone par apne aap clear ho jaate hain)
+// /admin/students/courses/BCA
+const COURSES_ROUTE_PATTERN = /^\/admin\/students\/courses\/([^/]+)$/;
+
+// sessionStorage keys 
 const STORAGE_KEYS = {
   department: "admin.selectedDepartment",
   student: "admin.selectedStudent",
   semester: "admin.selectedSemester",
   section: "admin.selectedSection",
   filters: "admin.appliedFilters",
-  // StudentAttendanceDetails isi key me selected month save karta hai
+
   attendanceMonth: "admin.attendance.month",
 };
 
-// to store data in sessionStorage
 const usePersistedState = (key, initialValue) => {
   const [value, setValue] = useState(() => {
     try {
@@ -56,8 +62,8 @@ const usePersistedState = (key, initialValue) => {
       } else {
         sessionStorage.setItem(key, JSON.stringify(value));
       }
-    } catch {
-      // storage unavailable
+    } catch(e) {
+      console.log('Storage unavailable', e)
     }
   }, [key, value]);
 
@@ -90,7 +96,17 @@ export const AdminLayout = () => {
     { semester: "", section: "" }
   );
 
+  // Courses screen ka department code seedha URL se aata hai
+  const coursesMatch = location.pathname.match(COURSES_ROUTE_PATTERN);
+  const courseDepartmentCode = coursesMatch
+    ? decodeURIComponent(coursesMatch[1])
+    : "";
+
   const getPageFromURL = () => {
+    if (COURSES_ROUTE_PATTERN.test(location.pathname)) {
+      return "departmentCourses";
+    }
+
     const departmentMatch = location.pathname.match(
       /^\/admin\/students\/([^/]+)$/
     );
@@ -142,20 +158,19 @@ export const AdminLayout = () => {
   const handleStudentSelect = (student) => {
     try {
       sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
-    } catch(e) {
-      console.log('Session storage unavailable ', e)
+    } catch {
+      console.log('Storage unavailable', e)
     }
 
     setSelectedStudent(student);
     handleNavigate("studentAttendanceDetails");
   };
 
-  // "Back to Students" par saved student + month clear hoga
   const handleBackFromStudentDetails = () => {
     try {
       sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
-    } catch(e) {
-      console.log('Session storage unavailable ', e)
+    } catch {
+      console.log('Storage unavailable', e)
     }
 
     setSelectedStudent(null);
@@ -163,6 +178,16 @@ export const AdminLayout = () => {
     handleNavigate(
       selectedDepartment ? "departmentStudents" : "students"
     );
+  };
+
+  const openStudentsOf = (code) => {
+    setSelectedDepartment(code);
+
+    handleNavigate("departmentStudents", { department: code });
+  };
+
+  const openCoursesOf = (code) => {
+    handleNavigate("departmentCourses", { department: code });
   };
 
   const renderPage = () => {
@@ -202,13 +227,19 @@ export const AdminLayout = () => {
       case "students":
         return (
           <ManageStudents
-            onDepartmentSelect={(department) => {
-              setSelectedDepartment(department);
+            // Department me courses nahi -> seedha students screen
+            onDepartmentSelect={openStudentsOf}
+            // Department me courses hain -> courses screen
+            onCoursesSelect={openCoursesOf}
+          />
+        );
 
-              handleNavigate("departmentStudents", {
-                department,
-              });
-            }}
+      case "departmentCourses":
+        return (
+          <DepartmentCourses
+            department={courseDepartmentCode}
+            onBack={() => handleNavigate("students")}
+            onCourseSelect={openStudentsOf}
           />
         );
 
@@ -217,6 +248,7 @@ export const AdminLayout = () => {
           <DepartmentStudents
             department={selectedDepartment}
             onBack={() => handleNavigate("students")}
+            onOpenCourses={openCoursesOf}
 
             // Filter states
             selectedSemester={selectedSemester}
@@ -233,7 +265,7 @@ export const AdminLayout = () => {
         );
 
       case "studentAttendanceDetails":
-        // Student data nahi mila (e.g. URL direct kholi gayi) to list par bhej do
+        // Student data nahi mila to list par redirect
         if (!selectedStudent) {
           return (
             <Navigate
@@ -271,16 +303,18 @@ export const AdminLayout = () => {
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
+    <DepartmentsProvider>
+      <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
 
-      <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-        <Sidebar items={ADMIN_MENU} />
-      </aside>
+        <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
+          <Sidebar items={ADMIN_MENU} />
+        </aside>
 
-      <main className="min-w-0 flex-1">
-        {renderPage()}
-      </main>
+        <main className="min-w-0 flex-1">
+          {renderPage()}
+        </main>
 
-    </div>
+      </div>
+    </DepartmentsProvider>
   );
 };

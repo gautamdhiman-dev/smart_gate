@@ -1,4 +1,3 @@
-
 import { ArrowLeft, Upload, CheckCircle, AlertCircle } from "lucide-react";
 
 export const MembersValidation = ({
