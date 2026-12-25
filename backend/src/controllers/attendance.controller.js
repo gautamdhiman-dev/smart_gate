@@ -146,10 +146,19 @@ export const getTodayAttendanceSummary = async (req, res) => {
     WHERE attendance_date = ?`,
     [today],
   );
+
   return res.status(200).json({
     success: true,
     date: today,
-    summary: summary[0],
+    summary: {
+      total_scans:
+        summary[0].present_count +
+        summary[0].late_count +
+        summary[0].not_allowed_count,
+      present_count: summary[0].present_count + summary[0].late_count,
+      not_allowed_count: summary[0].not_allowed_count,
+      absent_count: summary[0].absent_count,
+    },
   });
 };
 
@@ -242,7 +251,7 @@ export const getMonthlyAttendanceSummary = async (req, res) => {
     const record = attendanceMap.get(date);
     chart.push({
       date,
-      present: Number(record?.present || 0),
+      present: Number(record?.present + record?.late || 0),
       late: Number(record?.late || 0),
       absent: Number(record?.absent || 0),
       not_allowed: Number(record?.not_allowed || 0),
