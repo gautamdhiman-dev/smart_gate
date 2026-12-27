@@ -158,7 +158,7 @@ export const AdminLayout = () => {
   const handleStudentSelect = (student) => {
     try {
       sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
-    } catch {
+    } catch(e) {
       console.log('Storage unavailable', e)
     }
 
@@ -169,7 +169,7 @@ export const AdminLayout = () => {
   const handleBackFromStudentDetails = () => {
     try {
       sessionStorage.removeItem(STORAGE_KEYS.attendanceMonth);
-    } catch {
+    } catch(e) {
       console.log('Storage unavailable', e)
     }
 
