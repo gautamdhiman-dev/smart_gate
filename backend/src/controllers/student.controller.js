@@ -3,7 +3,7 @@ import pool from "../config/db.js";
 import bcrypt from "bcrypt";
 import { v4 as uuidv4 } from "uuid";
 
-const requiredColumns = [
+const requiredFields = [
   "roll_number",
   "name",
   "email",
@@ -14,7 +14,7 @@ const requiredColumns = [
   "distance_from_college_km",
 ];
 
-export const uploadStudents = (req, res) => {
+export const uploadStudents = async (req, res) => {
   // file uploaded or not
   if (!req.file) {
     return res.status(400).json({
@@ -57,7 +57,7 @@ export const uploadStudents = (req, res) => {
     return String(header).trim().toLowerCase();
   });
 
-  const missingCols = requiredColumns.filter((col) => {
+  const missingCols = requiredFields.filter((col) => {
     return !headers.includes(col);
   });
 
@@ -67,6 +67,29 @@ export const uploadStudents = (req, res) => {
       message: "Invalid Excel format",
       missingCols,
     });
+  }
+
+  //fetching departments and courses
+  const [departments] = await pool.execute(
+    `SELECT d.department_code, d.department_id,
+    c.course_id, c.course_code
+    FROM departments d
+    LEFT JOIN courses c
+    ON d.department_id = c.department_id`,
+  );
+
+  const departmentMap = new Map();
+  for (const row of departments) {
+    if (!departmentMap.has(row.department_code)) {
+      departmentMap.set(row.department_code, {
+        department_id: row.department_id,
+        courses: new Set(),
+      });
+    }
+
+    if (row.course_code !== null) {
+      departmentMap.get(row.department_code).courses.add(row.course_code);
+    }
   }
 
   // validate individual record
@@ -90,10 +113,25 @@ export const uploadStudents = (req, res) => {
     const errors = [];
 
     // filed validation
-    for (const col of requiredColumns) {
+    for (const col of requiredFields) {
       if (!student[col]) {
         errors.push(`${col} is required`);
       }
+    }
+
+    //department and course validation
+    const department = departmentMap.get(student.department_code);
+
+    if (!department) {
+      errors.push("Invalid department code");
+    } else if (department.courses.size > 0) {
+      if (!student.course_code) {
+        errors.push("Course code is required for this department");
+      } else if (!department.courses.has(student.course_code)) {
+        errors.push("Invalid course code for the selected department");
+      }
+    } else if (student.course_code) {
+      errors.push("This department does not have any courses");
     }
 
     //email validation
@@ -176,26 +214,51 @@ export const insertStudents = async (req, res) => {
   // mapping department_code to department_id
 
   const [departments] = await pool.query(
-    "SELECT department_id, department_code FROM departments",
+    `SELECT d.department_id, d.department_code,
+    c.course_id, c.course_code
+    FROM departments d
+    LEFT JOIN courses c
+    on d.department_id = c.department_id`,
   );
 
-  const departmentMap = new Map(
-    departments.map((dept) => [dept.department_code, dept.department_id]),
-  );
+  const departmentMap = new Map();
+
+  for (const row of departments) {
+    if (!departmentMap.has(row.department_code)) {
+      departmentMap.set(row.department_code, {
+        department_id: row.department_id,
+        courses: new Map(),
+      });
+    }
+
+    if (row.course_id !== null) {
+      departmentMap
+        .get(row.department_code)
+        .courses.set(row.course_code, row.course_id);
+    }
+  }
 
   // hashing password
   const password_hash = await bcrypt.hash("12345678", 10);
 
   const studentValues = students.map((student) => {
+    const department = departmentMap.get(student.department_code);
+
+    const course_id = student.course_code
+      ? department.courses.get(student.course_code)
+      : null;
+
     const late_allowance =
       Number(student.distance_from_college_km) > 10 ? 4 : 2;
+
     return [
       student.roll_number,
       student.name,
       student.email,
       password_hash,
       student.phone || null,
-      departmentMap.get(student.department_code),
+      department.department_id,
+      course_id,
       student.semester,
       student.section,
       uuidv4(),
@@ -216,6 +279,7 @@ export const insertStudents = async (req, res) => {
         password_hash,
         phone,
         department_id,
+        course_id,
         semester,
         section,
         barcode_id,
@@ -260,10 +324,16 @@ export const getStudents = async (req, res) => {
         s.roll_number,
         s.name,
         s.semester,
-        s.section
+        s.section,
+        d.department_name,
+        d.department_code,
+        c.course_code,
+        c.course_name
      FROM students s
      JOIN departments d
        ON s.department_id = d.department_id
+       LEFT JOIN courses c
+        ON s.course_id = c.course_id
      WHERE d.department_code = ?
      ORDER BY s.roll_number ASC`,
     [department],
@@ -299,10 +369,14 @@ export const getStudentsbyRollNumber = async (req, res) => {
         s.is_active,
         s.late_allowance,
         d.department_name,
-        d.department_code
+        d.department_code,
+        c.course_name, 
+        c.course_code
     FROM students s
     JOIN departments d
     ON s.department_id = d.department_id
+    LEFT JOIN courses c
+    ON s.course_id = c.course_id
     WHERE s.roll_number = ?
     LIMIT 1`,
     [rollNumber],
@@ -387,6 +461,8 @@ export const getStudentAttendance = async (req, res) => {
     present: attendance.filter((record) => record.status === "PRESENT").length,
     late: attendance.filter((record) => record.status === "LATE").length,
     absent: attendance.filter((record) => record.status === "ABSENT").length,
+    not_allowed: attendance.filter((record) => record.status === "NOT_ALLOWED")
+      .length,
   };
 
   return res.status(200).json({
@@ -430,7 +506,6 @@ export const updateLateAllowanceCount = async (req, res) => {
       message: "Student not found",
     });
   }
-
 
   await pool.execute(
     `UPDATE students
