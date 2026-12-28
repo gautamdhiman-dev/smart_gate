@@ -6,7 +6,6 @@ const CODE_PATTERN = /^[A-Z0-9-]+$/;
 const inputClass =
     "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-[#04204f] outline-none transition focus:border-[#f2b632] focus:ring-2 focus:ring-[#f2b632]/20 disabled:opacity-60";
 
-/* ------------------------------ Modal shell ------------------------------ */
 
 const ModalShell = ({ title, onClose, busy, children }) => {
     useEffect(() => {
@@ -54,12 +53,12 @@ const ModalShell = ({ title, onClose, busy, children }) => {
     );
 };
 
-/* ----------------------------- Add department ---------------------------- */
-
-// onSubmit({ code, courseName }) ek promise return kare;
-// error throw karoge to message form me dikhega.
 export const AddDepartmentModal = ({
     title = "Add Department",
+    codeLabel = "Department Code",
+    codePlaceholder = "e.g. BCA",
+    nameLabel = "Department Name",
+    namePlaceholder = "e.g. Bachelor of Computer Applications",
     existingCodes = [],
     onSubmit,
     onClose,
@@ -114,7 +113,7 @@ export const AddDepartmentModal = ({
                         htmlFor="department-code"
                         className="mb-1.5 block text-sm font-bold text-[#04204f]"
                     >
-                        Code
+                        {codeLabel}
                     </label>
 
                     <input
@@ -122,7 +121,7 @@ export const AddDepartmentModal = ({
                         type="text"
                         value={code}
                         onChange={(e) => setCode(e.target.value)}
-                        placeholder="e.g. BCA-AI"
+                        placeholder={codePlaceholder}
                         disabled={submitting}
                         autoFocus
                         className={inputClass}
@@ -134,7 +133,7 @@ export const AddDepartmentModal = ({
                         htmlFor="department-course-name"
                         className="mb-1.5 block text-sm font-bold text-[#04204f]"
                     >
-                        Course Name
+                        {nameLabel}
                     </label>
 
                     <input
@@ -142,7 +141,7 @@ export const AddDepartmentModal = ({
                         type="text"
                         value={courseName}
                         onChange={(e) => setCourseName(e.target.value)}
-                        placeholder="e.g. Bachelor of Computer Applications - AI"
+                        placeholder={namePlaceholder}
                         disabled={submitting}
                         className={inputClass}
                     />
@@ -183,7 +182,6 @@ export const AddDepartmentModal = ({
     );
 };
 
-/* ----------------------------- Confirm remove ---------------------------- */
 
 export const ConfirmDialog = ({
     title,

@@ -23,6 +23,7 @@ import {
 import { toast } from "react-toastify";
 
 import { useAuth } from "../context/AuthContext";
+import { ConfirmDialog } from "./DepartmentDialogs";
 
 const API_BASE = "http://localhost:3000/api";
 
@@ -37,15 +38,16 @@ const STATUS_STYLES = {
     present: "bg-green-50 text-green-700",
     late: "bg-amber-50 text-amber-700",
     absent: "bg-red-50 text-red-600",
+    not_allowed: "bg-red-50 text-red-600",
 };
 
 const STATUS_LABELS = {
     present: "Present",
     late: "Late",
     absent: "Absent",
+    not_allowed: "Not Allowed",
 };
 
-/* ----------------------------- Helpers ----------------------------- */
 
 // "2026-11-30T18:30:00.000Z" -> "2026-12-01" (IST)
 const toISTDate = (isoString) => {
@@ -99,14 +101,13 @@ const getInitialMonth = (rollNumber) => {
 
             return new Date(y, m - 1, 1);
         }
-    } catch {
-        // ignore corrupted storage
+    } catch(e) {
+       console.log("Error ", e);
     }
 
     return new Date();
 };
 
-/* --------------------------- Small UI parts -------------------------- */
 
 const LoadingState = ({ text = "Loading attendance...", minHeight = "min-h-[100px]" }) => (
     <div className={`flex ${minHeight} items-center justify-center gap-2 text-sm text-[#04204f]`}>
@@ -133,7 +134,6 @@ const ErrorState = ({ message, onRetry, minHeight = "min-h-[100px]" }) => (
     </div>
 );
 
-/* ------------------------------ Component ----------------------------- */
 
 export const StudentAttendanceDetails = ({
     student,
@@ -178,7 +178,7 @@ export const StudentAttendanceDetails = ({
         }
     }, [rollNumber, monthKey]);
 
-    /* ---------- Attendance API ---------- */
+    // Attendance API
 
     const [attendanceData, setAttendanceData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -250,7 +250,11 @@ export const StudentAttendanceDetails = ({
     }, [attendanceData, monthKey]);
 
     const lateRecords = useMemo(
-        () => records.filter((record) => record.status === "late"),
+        () =>
+            records.filter(
+                (record) =>
+                    record.status === "late" || record.status === "not_allowed"
+            ),
         [records]
     );
 
@@ -310,7 +314,7 @@ export const StudentAttendanceDetails = ({
             return "border-amber-200 bg-amber-100 text-amber-700";
         }
 
-        if (status === "absent") {
+        if (status === "absent" || status === "not_allowed") {
             return "border-red-200 bg-red-100 text-red-600";
         }
 
@@ -383,6 +387,52 @@ export const StudentAttendanceDetails = ({
             toast.error(err.message || "Something went wrong.");
         } finally {
             setSavingLate(false);
+        }
+    };
+
+    /* ---------- Admin: Account status (Active / Inactive) ---------- */
+
+    const [savingStatus, setSavingStatus] = useState(false);
+    const [showStatusConfirm, setShowStatusConfirm] = useState(false);
+
+    const toggleActiveStatus = async () => {
+        try {
+            setSavingStatus(true);
+
+            const response = await fetch(
+                `${API_BASE}/students/${encodeURIComponent(rollNumber)}/toggle-status`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Unable to update account status."
+                );
+            }
+
+            // Naya status backend batata hai (agar nahi bheja to current ka ulta)
+            const newStatus =
+                typeof data.is_active === "boolean"
+                    ? data.is_active
+                    : !student.is_active;
+
+            // Parent ka student update karo (sessionStorage me bhi save ho jayega)
+            onStudentUpdate?.({ ...student, is_active: newStatus });
+
+            toast.success(
+                `Account ${newStatus ? "activated" : "deactivated"}.`
+            );
+        } catch (err) {
+            console.error("Account Status Update Error:", err);
+            toast.error(err.message || "Something went wrong.");
+        } finally {
+            setSavingStatus(false);
+            setShowStatusConfirm(false);
         }
     };
 
@@ -563,14 +613,34 @@ export const StudentAttendanceDetails = ({
                             {student?.is_active === undefined ? (
                                 <span className="text-sm text-slate-400">—</span>
                             ) : (
-                                <span
-                                    className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
-                                        ? "bg-green-50 text-green-700"
-                                        : "bg-red-50 text-red-600"
-                                        }`}
-                                >
-                                    {student.is_active ? "Active" : "Inactive"}
-                                </span>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span
+                                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
+                                            ? "bg-green-50 text-green-700"
+                                            : "bg-red-50 text-red-600"
+                                            }`}
+                                    >
+                                        {student.is_active ? "Active" : "Inactive"}
+                                    </span>
+
+                                    {isAdmin && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                student.is_active
+                                                    ? setShowStatusConfirm(true)
+                                                    : toggleActiveStatus()
+                                            }
+                                            disabled={savingStatus}
+                                            className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            {savingStatus && (
+                                                <LoaderCircle size={12} className="animate-spin" />
+                                            )}
+                                            {student.is_active ? "Deactivate" : "Activate"}
+                                        </button>
+                                    )}
+                                </div>
                             )}
                         </div>
 
@@ -879,8 +949,10 @@ export const StudentAttendanceDetails = ({
                                             </td>
 
                                             <td className="px-3 py-2">
-                                                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                                                    Late
+                                                <span
+                                                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_STYLES[record.status]}`}
+                                                >
+                                                    {STATUS_LABELS[record.status]}
                                                 </span>
                                             </td>
                                         </tr>
@@ -973,6 +1045,17 @@ export const StudentAttendanceDetails = ({
                     </div>
                 )}
             </div>
+
+            {showStatusConfirm && (
+                <ConfirmDialog
+                    title="Deactivate account?"
+                    message={`${student?.name || "This student"}'s account will be marked as inactive.`}
+                    confirmLabel="Deactivate"
+                    loading={savingStatus}
+                    onConfirm={toggleActiveStatus}
+                    onCancel={() => setShowStatusConfirm(false)}
+                />
+            )}
 
         </div>
     );

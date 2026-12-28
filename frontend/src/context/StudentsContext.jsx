@@ -9,10 +9,8 @@ const StudentsContext = createContext(null);
 
 export const StudentsProvider = ({ children }) => {
 
-  // Department-wise students data
   const [students, setStudents] = useState({});
 
-  // Department-wise loading and error states
   const [loading, setLoading] = useState({});
   const [error, setError] = useState({});
   const [fetchedDepartments, setFetchedDepartments] = useState({});
@@ -20,32 +18,40 @@ export const StudentsProvider = ({ children }) => {
   // Prevent duplicate requests
   const requestStarted = useRef(new Map());
 
-  const loadStudents = async (department) => {
+  const loadStudents = async (department, course = null) => {
+
+    const key = course || department;
 
     // Return cached data if already fetched
-    if (fetchedDepartments[department]) {
-      return students[department];
+    if (fetchedDepartments[key]) {
+      return students[key];
     }
 
     // Return existing request if already running
-    if (requestStarted.current.has(department)) {
-      return requestStarted.current.get(department);
+    if (requestStarted.current.has(key)) {
+      return requestStarted.current.get(key);
     }
 
     const request = (async () => {
       try {
         setLoading((prev) => ({
           ...prev,
-          [department]: true
+          [key]: true
         }));
 
         setError((prev) => ({
           ...prev,
-          [department]: null
+          [key]: null
         }));
 
+        const params = new URLSearchParams({ department });
+
+        if (course) {
+          params.set("course", course);
+        }
+
         const response = await fetch(
-          `http://localhost:3000/api/students?department=${encodeURIComponent(department)}`,
+          `http://localhost:3000/api/students?${params.toString()}`,
           {
             method: "GET",
             credentials: "include"
@@ -60,12 +66,12 @@ export const StudentsProvider = ({ children }) => {
 
         setStudents((prev) => ({
           ...prev,
-          [department]: data.students
+          [key]: data.students
         }));
 
         setFetchedDepartments((prev) => ({
           ...prev,
-          [department]: true
+          [key]: true
         }));
         console.log(data.students)
 
@@ -76,7 +82,7 @@ export const StudentsProvider = ({ children }) => {
 
         setError((prev) => ({
           ...prev,
-          [department]: err.message
+          [key]: err.message
         }));
 
         throw err;
@@ -84,14 +90,14 @@ export const StudentsProvider = ({ children }) => {
       } finally {
         setLoading((prev) => ({
           ...prev,
-          [department]: false
+          [key]: false
         }));
 
-        requestStarted.current.delete(department);
+        requestStarted.current.delete(key);
       }
     })();
 
-    requestStarted.current.set(department, request);
+    requestStarted.current.set(key, request);
 
     return request;
   };
