@@ -551,3 +551,236 @@ export const updateStudentStatus = async (req, res) => {
     roll_number: rollNumber,
   });
 };
+
+export const updateStudentDetails = async (req, res) => {
+  const { rollNumber } = req.params;
+  const updates = req.body;
+
+  const allowedFields = [
+    "name",
+    "email",
+    "phone",
+    "department_code",
+    "course_code",
+    "semester",
+    "section",
+    "distance_from_college_km",
+  ];
+
+  const fields = Object.keys(updates);
+
+  if (fields.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide at least one field to update",
+    });
+  }
+
+  const invalidFields = fields.filter(
+    (field) => !allowedFields.includes(field),
+  );
+
+  if (invalidFields.length > 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid fields provided",
+      invalidFields,
+    });
+  }
+
+  const errors = [];
+
+  if ("name" in updates) {
+    if (typeof updates.name !== "string" || !updates.name.trim()) {
+      errors.push("Name must be a non-empty string");
+    }
+  }
+  if ("email" in updates) {
+    if (
+      typeof updates.email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)
+    ) {
+      errors.push("Please provide a valid email");
+    }
+  }
+  if ("phone" in updates) {
+    if (
+      updates.phone !== null &&
+      (typeof updates.phone !== "string" ||
+        !/^\+?[0-9]{7,15}$/.test(updates.phone))
+    ) {
+      errors.push("Please provide a valid phone number");
+    }
+  }
+  if ("semester" in updates) {
+    if (!Number.isInteger(updates.semester) || updates.semester < 1) {
+      errors.push("Semester must be a positive integer");
+    }
+  }
+  if ("section" in updates) {
+    if (typeof updates.section !== "string" || !updates.section.trim()) {
+      errors.push("Section cannot be empty");
+    }
+  }
+  if ("distance_from_college_km" in updates) {
+    const distance = updates.distance_from_college_km;
+
+    if (
+      distance !== null &&
+      (typeof distance !== "number" ||
+        !Number.isFinite(distance) ||
+        distance < 0)
+    ) {
+      errors.push("Distance must be a non-negative number or null");
+    }
+  }
+  if ("department_code" in updates) {
+    if (
+      typeof updates.department_code !== "string" ||
+      !updates.department_code.trim()
+    ) {
+      errors.push("Department code must be a non-empty string");
+    }
+  }
+  if ("course_code" in updates) {
+    if (
+      typeof updates.course_code !== "string" ||
+      !updates.course_code.trim()
+    ) {
+      errors.push("Course code must be a non-empty string");
+    }
+  }
+
+  if (errors.length > 0) {
+    return res.status(400).json({
+      success: false,
+      errors,
+    });
+  }
+
+  if (updates.email !== undefined) {
+    const [existingEmail] = await pool.execute(
+      `SELECT student_id
+      FROM students
+      WHERE email = ?
+      AND roll_number != ?
+      LIMIT 1`,
+      [updates.email, rollNumber],
+    );
+
+    if (existingEmail.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already belongs to another student",
+      });
+    }
+  }
+
+  const [existingStudents] = await pool.execute(
+    `SELECT s.department_id,
+    s.course_id,
+    d.department_code,
+    c.course_code
+    FROM students s
+    JOIN departments d
+    ON d.department_id = s.department_id
+    LEFT JOIN courses c
+    ON c.course_id = s.course_id
+    WHERE roll_number = ?
+    LIMIT 1`,
+    [rollNumber],
+  );
+
+  if (existingStudents.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const existingStudent = existingStudents[0];
+
+  const targetDepartmentCode =
+    updates.department_code ?? existingStudent.department_code;
+
+  const [departments] = await pool.execute(
+    `SELECT d.department_id, d.department_code,
+    c.course_id, c.course_code
+    FROM departments d
+    LEFT JOIN courses c
+    ON d.department_id = c.department_id
+    WHERE d.department_code = ?`,
+    [targetDepartmentCode],
+  );
+
+  if (departments.length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid department code",
+    });
+  }
+
+  const targetDepartmentId = departments[0].department_id;
+
+  const availableCourses = departments
+    .filter((row) => row.course_id !== null)
+    .map((row) => ({
+      course_id: row.course_id,
+      course_code: row.course_code,
+    }));
+
+  let targetCourseId = null;
+
+  if (availableCourses.length > 0) {
+    const targetCourseCode = updates.course_code ?? existingStudent.course_code;
+
+    if (!targetCourseCode) {
+      return res.status(400).json({
+        success: false,
+        message: "Course code is required for this department",
+      });
+    }
+
+    const selectedCourse = availableCourses.find(
+      (course) => course.course_code === targetCourseCode,
+    );
+
+    if (!selectedCourse) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid course code for the selected department",
+      });
+    }
+
+    targetCourseId = selectedCourse.course_id;
+  } else if (updates.course_code !== undefined) {
+    return res.status(400).json({
+      success: false,
+      message: "This department does not have any courses",
+    });
+  }
+
+  const updateData = { ...updates };
+  delete updateData.course_code;
+  delete updateData.department_code;
+
+  updateData.department_id = targetDepartmentId;
+  updateData.course_id = targetCourseId;
+
+  const columns = Object.keys(updateData);
+  const values = Object.values(updateData);
+
+  const setClause = columns.map((column) => `${column} = ?`).join(", ");
+
+  await pool.execute(
+    `UPDATE students 
+    SET ${setClause}
+    WHERE roll_number = ?`,
+    [...values, rollNumber],
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "Student updated successfully",
+  });
+};

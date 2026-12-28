@@ -55,4 +55,11 @@ router.patch(
   asyncHandler(controllers.updateStudentStatus),
 );
 
+router.patch(
+  "/:rollNumber",
+  authMiddleware,
+  authorizeAdmin,
+  asyncHandler(controllers.updateStudentDetails),
+);
+
 export default router;

@@ -14,6 +14,7 @@ import {
   getStudentAttendance,
   updateLateAllowanceCount,
   updateStudentStatus,
+  updateStudentDetails,
 } from "./student.controller.js";
 
 import {
@@ -43,4 +44,5 @@ export default {
   updateLateAllowanceCount,
   getDepartments,
   updateStudentStatus,
+  updateStudentDetails,
 };
