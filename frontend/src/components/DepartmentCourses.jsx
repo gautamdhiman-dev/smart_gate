@@ -29,16 +29,11 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
     const found = findDepartment(department);
     const parent = found && !found.parent ? found.department : null;
 
-    const cards = parent
-        ? [
-            { code: parent.code, courseName: parent.courseName, isCourse: false },
-            ...parent.courses.map((course) => ({ ...course, isCourse: true })),
-        ]
-        : [];
+    const cards = parent ? parent.courses : [];
 
     const handleCardClick = async (card) => {
         try {
-            await loadStudents(card.code);
+            await loadStudents(parent.code, card.code);
             onCourseSelect(card.code);
         } catch (err) {
             console.error("Course students fetch failed:", err);
@@ -57,7 +52,6 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
             toast.success(`${toDelete.code} removed.`);
             setToDelete(null);
 
-            // Courses khatam ho gaye to is screen ki zaroorat nahi
             if (wasLastCourse) onBack();
         } catch (err) {
             console.error("Remove course failed:", err);
@@ -161,8 +155,7 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
                         loading={Boolean(studentsLoading[card.code])}
                         deleting={deleting && toDelete?.code === card.code}
                         onClick={() => handleCardClick(card)}
-                        // Department ka apna card yahan se remove nahi hoga
-                        onDelete={card.isCourse ? () => setToDelete(card) : undefined}
+                        onDelete={() => setToDelete(card)}
                     />
                 ))}
             </div>
@@ -182,6 +175,10 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
             {showAdd && (
                 <AddDepartmentModal
                     title={`Add Course to ${parent.code}`}
+                    codeLabel="Course Code"
+                    codePlaceholder={`e.g. ${parent.code}-AI`}
+                    nameLabel="Course Name"
+                    namePlaceholder={`e.g. ${parent.courseName} - AI`}
                     existingCodes={allCodes}
                     onSubmit={async (values) => {
                         await addCourse(parent.code, values);

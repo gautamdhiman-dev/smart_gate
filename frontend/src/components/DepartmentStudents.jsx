@@ -63,7 +63,10 @@ export const DepartmentStudents = ({
     if (!departmentInfo) return;
 
     if (!fetchedDepartments[departmentName]) {
-      loadStudents(departmentName).catch((err) => {
+      loadStudents(
+        found?.parent ? found.parent.code : departmentName,
+        found?.parent ? departmentName : null
+      ).catch((err) => {
         console.error("Failed to load department students:", err);
         toast.error(`Failed to load ${departmentName} students.`);
       });

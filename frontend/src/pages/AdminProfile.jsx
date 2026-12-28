@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import {
   Mail,
-  Phone,
   BarChart3,
   Users,
   Presentation,
@@ -20,7 +19,6 @@ const QUICK_STATS = [
   { label: "Add Students", to: "/admin/students-bulk-upload", icon: Users },
   { label: "Add Teachers", to: "/admin/teachers-bulk-upload", icon: Presentation },
   { label: "Dashboard", to: "/admin/dashboard", icon: LayoutGrid },
-  { label: "Other Features", to: "/admin/settings", icon: Settings },
 ];
 
 const SETTINGS = [
@@ -54,7 +52,6 @@ export const AdminProfile = ({ onNavigate }) => {
         subtitle={role}
         details={[
           { icon: Mail, text: user?.email || "—" },
-          { icon: Phone, text: user?.phone || "—" },
         ]}
       />
 
@@ -66,7 +63,7 @@ export const AdminProfile = ({ onNavigate }) => {
             Quick Stats
           </h2>
 
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
             {
               QUICK_STATS.map(({ label, icon: Icon }) => {
 
@@ -75,14 +72,13 @@ export const AdminProfile = ({ onNavigate }) => {
                   "Add Students": "addStudents",
                   "Add Teachers": "addTeachers",
                   "Dashboard": "dashboard",
-                  "Other Features": "settings",
                 }[label];
 
                 return (
                   <button
                     key={label}
                     onClick={() => onNavigate(page)}
-                    className="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#f2b632] hover:shadow-md"
+                    className="group flex flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#f2b632] hover:shadow-md last:odd:col-span-2 xl:last:odd:col-span-1"
                   >
                     <span className="flex h-16 w-16 items-center justify-center self-center rounded-full bg-slate-100 text-[#04204f]">
                       <Icon size={32} fill="currentColor" strokeWidth={1.5} />
