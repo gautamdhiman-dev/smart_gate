@@ -12,7 +12,8 @@ import {
   getStudents,
   getStudentsbyRollNumber,
   getStudentAttendance,
-  updateLateAllowanceCount
+  updateLateAllowanceCount,
+  updateStudentStatus,
 } from "./student.controller.js";
 
 import {
@@ -40,5 +41,6 @@ export default {
   getDepartmentAttendanceSummary,
   getMonthlyAttendanceSummary,
   updateLateAllowanceCount,
-  getDepartments
+  getDepartments,
+  updateStudentStatus,
 };

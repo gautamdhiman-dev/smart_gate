@@ -48,4 +48,11 @@ router.patch(
   asyncHandler(controllers.updateLateAllowanceCount),
 );
 
+router.patch(
+  "/:rollNumber/toggle-status",
+  authMiddleware,
+  authorizeAdmin,
+  asyncHandler(controllers.updateStudentStatus),
+);
+
 export default router;

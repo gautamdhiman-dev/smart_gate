@@ -309,7 +309,7 @@ export const insertStudents = async (req, res) => {
 };
 
 export const getStudents = async (req, res) => {
-  const { department } = req.query;
+  const { department, course } = req.query;
 
   if (!department) {
     return res.status(400).json({
@@ -335,8 +335,9 @@ export const getStudents = async (req, res) => {
        LEFT JOIN courses c
         ON s.course_id = c.course_id
      WHERE d.department_code = ?
+     AND (? IS NULL OR c.course_code = ?)
      ORDER BY s.roll_number ASC`,
-    [department],
+    [department, course || null, course || null],
   );
 
   return res.status(200).json({
@@ -517,5 +518,36 @@ export const updateLateAllowanceCount = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Late allowance updated successfully",
+  });
+};
+
+export const updateStudentStatus = async (req, res) => {
+  const { rollNumber } = req.params;
+
+  if (!rollNumber) {
+    return res.status(400).json({
+      success: false,
+      message: "Roll number is required",
+    });
+  }
+
+  const [result] = await pool.execute(
+    `UPDATE students
+    SET is_active = NOT is_active
+    WHERE roll_number = ?`,
+    [rollNumber],
+  );
+
+  if (result.affectedRows === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Status updated successfully",
+    roll_number: rollNumber,
   });
 };
