@@ -554,7 +554,7 @@ export const updateStudentStatus = async (req, res) => {
 
 export const updateStudentDetails = async (req, res) => {
   const { rollNumber } = req.params;
-  const updates = req.body;
+  const { updates } = req.body;
 
   const allowedFields = [
     "name",
