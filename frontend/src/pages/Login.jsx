@@ -128,7 +128,7 @@ export const Login = () => {
                 toastClassName="!bg-[#f8f9fb] !text-[#04204f] !border-2 !border-[#f2b632] !rounded-xl !shadow-lg !min-h-[64px] !px-4 !py-3"
                 bodyClassName="!m-0 !p-0 !text-[15px] !font-medium"
                 progressClassName="!bg-[#f2b632] !h-[3px]"
-                style={{ top: "20%" }}
+                style={{ top: "10%" }}
                 icon={({ type }) => {
                     switch (type) {
                         case "success":
