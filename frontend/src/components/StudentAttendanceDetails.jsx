@@ -23,6 +23,8 @@ import {
 import { toast } from "react-toastify";
 
 import { useAuth } from "../context/AuthContext";
+import { useDepartments } from "../context/DepartmentsContext";
+import { useStudents } from "../context/StudentsContext";
 import { ConfirmDialog } from "./DepartmentDialogs";
 
 const API_BASE = "http://localhost:3000/api";
@@ -47,7 +49,6 @@ const STATUS_LABELS = {
     absent: "Absent",
     not_allowed: "Not Allowed",
 };
-
 
 // "2026-11-30T18:30:00.000Z" -> "2026-12-01" (IST)
 const toISTDate = (isoString) => {
@@ -101,13 +102,12 @@ const getInitialMonth = (rollNumber) => {
 
             return new Date(y, m - 1, 1);
         }
-    } catch(e) {
-       console.log("Error ", e);
+    } catch {
+        // ignore corrupted storage
     }
 
     return new Date();
 };
-
 
 const LoadingState = ({ text = "Loading attendance...", minHeight = "min-h-[100px]" }) => (
     <div className={`flex ${minHeight} items-center justify-center gap-2 text-sm text-[#04204f]`}>
@@ -135,13 +135,71 @@ const ErrorState = ({ message, onRetry, minHeight = "min-h-[100px]" }) => (
 );
 
 
+const SEMESTERS = [1, 2, 3, 4, 5, 6];
+const SECTIONS = ["A", "B"];
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\d{10}$/;
+
+// Student object
+const toFormValues = (student) => ({
+    name: String(student?.name ?? "").trim(),
+    email: String(student?.email ?? "").trim(),
+    phone: student?.phone != null ? String(student.phone).trim() : "",
+    department_code: student?.department_code ?? "",
+    course_code: student?.course_code ?? "",
+    semester: student?.semester != null ? String(student.semester) : "",
+    section: student?.section ? String(student.section).toUpperCase() : "",
+    distance_from_college_km:
+        student?.distance_from_college_km != null
+            ? String(student.distance_from_college_km)
+            : "",
+});
+
+const EMPTY_FORM = toFormValues(null);
+
+const isSameNumber = (a, b) => {
+    if (a === "" && b === "") return true;
+    if (a === "" || b === "") return false;
+
+    return Number(a) === Number(b);
+};
+
+const fieldClass = (hasError) =>
+    `w-full rounded-lg border ${hasError ? "border-red-400" : "border-slate-300"} bg-white px-3 py-2 text-sm font-semibold text-[#04204f] outline-none transition focus:border-[#f2b632] focus:ring-2 focus:ring-[#f2b632]/20 disabled:cursor-not-allowed disabled:opacity-60`;
+
+const FormField = ({ label, htmlFor, error, children }) => (
+    <div className="min-w-0">
+        <label
+            htmlFor={htmlFor}
+            className="mb-1 block text-xs font-semibold text-slate-500"
+        >
+            {label}
+        </label>
+
+        {children}
+
+        {error && (
+            <p role="alert" className="mt-1 text-xs font-semibold text-red-600">
+                {error}
+            </p>
+        )}
+    </div>
+);
+
+
 export const StudentAttendanceDetails = ({
     student,
     onBack,
     onStudentUpdate,
 }) => {
     const { user } = useAuth();
-    const isAdmin = user?.role?.toLowerCase() === "HOD" || "DIRECTOR";
+    const isAdmin = ["HOD", "DIRECTOR"].includes(
+        String(user?.role).toUpperCase()
+    );
+
+    const { departments, loading: departmentsLoading } = useDepartments();
+    const { clearStudentsCache } = useStudents();
 
     const rollNumber = student?.roll_number;
 
@@ -178,7 +236,7 @@ export const StudentAttendanceDetails = ({
         }
     }, [rollNumber, monthKey]);
 
-    // Attendance API
+    /* ---------- Attendance API ---------- */
 
     const [attendanceData, setAttendanceData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -436,6 +494,204 @@ export const StudentAttendanceDetails = ({
         }
     };
 
+    /* ---------- Admin: Edit student details ---------- */
+
+    const [isEditingStudent, setIsEditingStudent] = useState(false);
+    const [studentForm, setStudentForm] = useState(EMPTY_FORM);
+    const [formErrors, setFormErrors] = useState({});
+    const [savingStudent, setSavingStudent] = useState(false);
+
+    // Chuna hua department -> uske courses course dropdown me aate hain
+    const selectedDepartment = departments.find(
+        (item) => item.code === studentForm.department_code
+    );
+    const courseOptions = selectedDepartment?.courses ?? [];
+
+    const startEditingStudent = () => {
+        setStudentForm(toFormValues(student));
+        setFormErrors({});
+        setIsEditingStudent(true);
+    };
+
+    const cancelEditingStudent = () => {
+        setIsEditingStudent(false);
+        setStudentForm(EMPTY_FORM);
+        setFormErrors({});
+    };
+
+    const updateFormField = (field, value) => {
+        setStudentForm((prev) => ({ ...prev, [field]: value }));
+        setFormErrors((prev) => ({ ...prev, [field]: undefined }));
+    };
+
+    const handleDepartmentChange = (value) => {
+        const original = toFormValues(student);
+
+        setStudentForm((prev) => ({
+            ...prev,
+            department_code: value,
+            // Department badalte hi course reset; purane department par wapas aaye to purana course
+            course_code: value === original.department_code ? original.course_code : "",
+        }));
+
+        setFormErrors((prev) => ({
+            ...prev,
+            department_code: undefined,
+            course_code: undefined,
+        }));
+    };
+
+    const handleSaveStudent = async (event) => {
+        event.preventDefault();
+
+        const original = toFormValues(student);
+
+        const form = {
+            ...studentForm,
+            name: studentForm.name.trim(),
+            email: studentForm.email.trim(),
+            phone: studentForm.phone.trim(),
+            distance_from_college_km: studentForm.distance_from_college_km.trim(),
+        };
+
+        // Sirf badli hui values `updates` me jaayengi
+        const updates = {};
+        const errors = {};
+
+        if (form.name !== original.name) {
+            if (!form.name) errors.name = "Name is required.";
+            else updates.name = form.name;
+        }
+
+        if (form.email !== original.email) {
+            if (!EMAIL_PATTERN.test(form.email)) {
+                errors.email = "Enter a valid email address.";
+            } else {
+                updates.email = form.email;
+            }
+        }
+
+        if (form.phone !== original.phone) {
+            if (!PHONE_PATTERN.test(form.phone)) {
+                errors.phone = "Phone number must be 10 digits.";
+            } else {
+                updates.phone = form.phone;
+            }
+        }
+
+        if (form.semester !== original.semester) {
+            if (!SEMESTERS.includes(Number(form.semester))) {
+                errors.semester = "Select a semester.";
+            } else {
+                updates.semester = Number(form.semester);
+            }
+        }
+
+        if (form.section !== original.section) {
+            if (!SECTIONS.includes(form.section)) {
+                errors.section = "Select a section.";
+            } else {
+                updates.section = form.section;
+            }
+        }
+
+        if (
+            !isSameNumber(
+                form.distance_from_college_km,
+                original.distance_from_college_km
+            )
+        ) {
+            const distance = Number(form.distance_from_college_km);
+
+            if (
+                form.distance_from_college_km === "" ||
+                !Number.isFinite(distance) ||
+                distance < 0
+            ) {
+                errors.distance_from_college_km =
+                    "Enter a valid distance (0 or more).";
+            } else {
+                updates.distance_from_college_km = distance;
+            }
+        }
+
+        // Department + course
+        const departmentChanged = form.department_code !== original.department_code;
+        const courseChanged = form.course_code !== original.course_code;
+
+        if (departmentChanged && !form.department_code) {
+            errors.department_code = "Select a department.";
+        } else if (departmentChanged || courseChanged) {
+            const departmentCourses =
+                departments.find((item) => item.code === form.department_code)
+                    ?.courses ?? [];
+
+            if (departmentChanged) {
+                updates.department_code = form.department_code;
+            }
+
+            if (departmentCourses.length > 0) {
+                if (!form.course_code) {
+                    errors.course_code = "Select a course.";
+                } else if (
+                    !departmentCourses.some((item) => item.code === form.course_code)
+                ) {
+                    errors.course_code = "Select a valid course.";
+                } else if (courseChanged) {
+                    updates.course_code = form.course_code;
+                }
+            } else if (courseChanged) {
+                updates.course_code = null;
+            }
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
+            return;
+        }
+
+        // to prevent request if nothing is changed
+        if (Object.keys(updates).length === 0) {
+            toast.info("No changes to save.");
+            cancelEditingStudent();
+            return;
+        }
+
+        try {
+            setSavingStudent(true);
+
+            const response = await fetch(
+                `${API_BASE}/students/${encodeURIComponent(rollNumber)}`,
+                {
+                    method: "PATCH",
+                    credentials: "include",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ updates }),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.message || "Unable to update student details."
+                );
+            }
+
+            onStudentUpdate?.({ ...student, ...updates });
+
+            clearStudentsCache?.();
+
+            toast.success(data.message || "Student updated successfully.");
+            cancelEditingStudent();
+        } catch (err) {
+            console.error("Student Update Error:", err);
+            toast.error(err.message || "Something went wrong.");
+        } finally {
+            setSavingStudent(false);
+        }
+    };
+
     /* ---------- Summary cards ---------- */
 
     const summaryCards = [
@@ -495,12 +751,25 @@ export const StudentAttendanceDetails = ({
             {/* 1. Student Information */}
             <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
-                <div className="mb-4 flex items-center gap-2">
-                    <UserRound size={20} className="text-[#04204f]" />
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                        <UserRound size={20} className="text-[#04204f]" />
 
-                    <h2 className="text-base font-bold text-[#04204f]">
-                        Student Information
-                    </h2>
+                        <h2 className="text-base font-bold text-[#04204f]">
+                            Student Information
+                        </h2>
+                    </div>
+
+                    {isAdmin && !isEditingStudent && (
+                        <button
+                            type="button"
+                            onClick={startEditingStudent}
+                            className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-bold text-[#04204f] transition hover:bg-slate-50"
+                        >
+                            <Pencil size={15} />
+                            Edit
+                        </button>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
@@ -523,6 +792,169 @@ export const StudentAttendanceDetails = ({
                     </div>
 
                     {/* Student Details */}
+                    {isEditingStudent ? (
+                        <form onSubmit={handleSaveStudent} noValidate>
+                            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+
+                                <FormField label="Name" htmlFor="edit-name" error={formErrors.name}>
+                                    <input
+                                        id="edit-name"
+                                        type="text"
+                                        value={studentForm.name}
+                                        onChange={(e) => updateFormField("name", e.target.value)}
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.name)}
+                                    />
+                                </FormField>
+
+                                <FormField label="Email" htmlFor="edit-email" error={formErrors.email}>
+                                    <input
+                                        id="edit-email"
+                                        type="email"
+                                        value={studentForm.email}
+                                        onChange={(e) => updateFormField("email", e.target.value)}
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.email)}
+                                    />
+                                </FormField>
+
+                                <FormField label="Phone" htmlFor="edit-phone" error={formErrors.phone}>
+                                    <input
+                                        id="edit-phone"
+                                        type="tel"
+                                        inputMode="numeric"
+                                        maxLength={10}
+                                        value={studentForm.phone}
+                                        onChange={(e) => updateFormField("phone", e.target.value)}
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.phone)}
+                                    />
+                                </FormField>
+
+                                <FormField label="Department" htmlFor="edit-department" error={formErrors.department_code}>
+                                    <select
+                                        id="edit-department"
+                                        value={studentForm.department_code}
+                                        onChange={(e) => handleDepartmentChange(e.target.value)}
+                                        disabled={savingStudent || departmentsLoading}
+                                        className={fieldClass(formErrors.department_code)}
+                                    >
+                                        <option value="">Select department</option>
+
+                                        {departments.map((item) => (
+                                            <option key={item.code} value={item.code}>
+                                                {item.code}
+                                            </option>
+                                        ))}
+
+                                        {/* Purana department list me na ho to bhi dikhe */}
+                                        {studentForm.department_code && !selectedDepartment && (
+                                            <option value={studentForm.department_code}>
+                                                {studentForm.department_code}
+                                            </option>
+                                        )}
+                                    </select>
+                                </FormField>
+
+                                <FormField label="Course" htmlFor="edit-course" error={formErrors.course_code}>
+                                    <select
+                                        id="edit-course"
+                                        value={studentForm.course_code}
+                                        onChange={(e) => updateFormField("course_code", e.target.value)}
+                                        disabled={savingStudent || courseOptions.length === 0}
+                                        className={fieldClass(formErrors.course_code)}
+                                    >
+                                        <option value="">
+                                            {courseOptions.length === 0 ? "No courses" : "Select course"}
+                                        </option>
+
+                                        {courseOptions.map((item) => (
+                                            <option key={item.code} value={item.code}>
+                                                {item.code}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </FormField>
+
+                                <FormField label="Semester" htmlFor="edit-semester" error={formErrors.semester}>
+                                    <select
+                                        id="edit-semester"
+                                        value={studentForm.semester}
+                                        onChange={(e) => updateFormField("semester", e.target.value)}
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.semester)}
+                                    >
+                                        <option value="">Select semester</option>
+
+                                        {SEMESTERS.map((item) => (
+                                            <option key={item} value={String(item)}>
+                                                Semester {item}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </FormField>
+
+                                <FormField label="Section" htmlFor="edit-section" error={formErrors.section}>
+                                    <select
+                                        id="edit-section"
+                                        value={studentForm.section}
+                                        onChange={(e) => updateFormField("section", e.target.value)}
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.section)}
+                                    >
+                                        <option value="">Select section</option>
+
+                                        {SECTIONS.map((item) => (
+                                            <option key={item} value={item}>
+                                                Section {item}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </FormField>
+
+                                <FormField label="Distance from College (km)" htmlFor="edit-distance" error={formErrors.distance_from_college_km}>
+                                    <input
+                                        id="edit-distance"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value={studentForm.distance_from_college_km}
+                                        onChange={(e) =>
+                                            updateFormField("distance_from_college_km", e.target.value)
+                                        }
+                                        disabled={savingStudent}
+                                        className={fieldClass(formErrors.distance_from_college_km)}
+                                    />
+                                </FormField>
+
+                            </div>
+
+                            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={cancelEditingStudent}
+                                    disabled={savingStudent}
+                                    className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    <X size={16} />
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    disabled={savingStudent}
+                                    className="flex items-center justify-center gap-1.5 rounded-lg bg-[#04204f] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#f2b632] hover:text-[#04204f] disabled:cursor-not-allowed disabled:opacity-60"
+                                >
+                                    {savingStudent ? (
+                                        <LoaderCircle size={16} className="animate-spin" />
+                                    ) : (
+                                        <Check size={16} />
+                                    )}
+                                    Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    ) : (
                     <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
 
                         {/* Department */}
@@ -536,6 +968,20 @@ export const StudentAttendanceDetails = ({
                                 {student?.department_code || "—"}
                             </p>
                         </div>
+
+                        {/* course  */}
+                        {student?.course_code && (
+                            <div className="min-w-0">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <GraduationCap size={15} />
+                                    <span className="text-xs">Course</span>
+                                </div>
+
+                                <p className="text-sm font-semibold text-[#04204f]">
+                                    {student.course_code}
+                                </p>
+                            </div>
+                        )}
 
                         {/* Semester */}
                         <div className="min-w-0">
@@ -645,6 +1091,7 @@ export const StudentAttendanceDetails = ({
                         </div>
 
                     </div>
+                    )}
                 </div>
             </div>
 

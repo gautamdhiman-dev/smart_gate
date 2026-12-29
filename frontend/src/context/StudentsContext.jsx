@@ -102,6 +102,13 @@ export const StudentsProvider = ({ children }) => {
     return request;
   };
 
+  // to handle cache, after student detail updated
+  const clearStudentsCache = () => {
+    setStudents({});
+    setFetchedDepartments({});
+    setError({});
+  };
+
   return (
     <StudentsContext.Provider
       value={{
@@ -109,7 +116,8 @@ export const StudentsProvider = ({ children }) => {
         loading,
         error,
         fetchedDepartments,
-        loadStudents
+        loadStudents,
+        clearStudentsCache
       }}
     >
       {children}
