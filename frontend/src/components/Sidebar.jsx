@@ -29,7 +29,7 @@ export const ADMIN_MENU = [
     icon: DoorOpen,
     children: [
       { label: "Gate Logs", to: "/admin/smart-gate/logs" },
-      { label: "Gate Settings", to: "/admin/smart-gate/settings" },
+      { label: "Gate Settings", to: "/admin/gate-settings" },
     ],
   },
   { label: "Settings", to: "/admin/settings", icon: Settings },

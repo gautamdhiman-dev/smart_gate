@@ -8,7 +8,15 @@ import { useDepartments } from "../context/DepartmentsContext";
 import { DepartmentCard } from "./DepartmentCard";
 import { AddDepartmentModal, ConfirmDialog } from "./DepartmentDialogs";
 
-export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
+export const DepartmentCourses = ({
+    department,
+    onBack,
+    onCourseSelect,
+    parentLabel = "Manage Students",
+    subtitle = "Select a Course to view students",
+    loadStudentsOnSelect = true,
+    allowManage = true,
+}) => {
 
     const { loading: studentsLoading, loadStudents } = useStudents();
 
@@ -33,7 +41,9 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
 
     const handleCardClick = async (card) => {
         try {
-            await loadStudents(parent.code, card.code);
+            if (loadStudentsOnSelect) {
+                await loadStudents(parent.code, card.code);
+            }
             onCourseSelect(card.code);
         } catch (err) {
             console.error("Course students fetch failed:", err);
@@ -98,7 +108,7 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
                     onClick={onBack}
                     className="mt-4 inline-block font-semibold text-[#04204f] underline"
                 >
-                    Back to Manage Students
+                    Back to {parentLabel}
                 </button>
             </div>
         );
@@ -120,7 +130,7 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
                     onClick={onBack}
                     className="font-semibold transition hover:text-[#f2b632]"
                 >
-                    Manage Students
+                    {parentLabel}
                 </button>
 
                 <ChevronRight size={15} className="text-slate-400" />
@@ -142,7 +152,7 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
             </div>
 
             <p className="mb-6 text-lg font-semibold text-slate-500">
-                Select a Course to view students
+                {subtitle}
             </p>
 
             {/* Cards */}
@@ -155,12 +165,13 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
                         loading={Boolean(studentsLoading[card.code])}
                         deleting={deleting && toDelete?.code === card.code}
                         onClick={() => handleCardClick(card)}
-                        onDelete={() => setToDelete(card)}
+                        onDelete={allowManage ? () => setToDelete(card) : undefined}
                     />
                 ))}
             </div>
 
             {/* Add Course */}
+            {allowManage && (
             <div className="mt-6 flex justify-end">
                 <button
                     type="button"
@@ -171,6 +182,7 @@ export const DepartmentCourses = ({ department, onBack, onCourseSelect }) => {
                     Add Course
                 </button>
             </div>
+            )}
 
             {showAdd && (
                 <AddDepartmentModal

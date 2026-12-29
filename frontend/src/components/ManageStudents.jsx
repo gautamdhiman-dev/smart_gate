@@ -7,7 +7,15 @@ import { useDepartments } from "../context/DepartmentsContext";
 import { DepartmentCard } from "./DepartmentCard";
 import { AddDepartmentModal, ConfirmDialog } from "./DepartmentDialogs";
 
-export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
+export const ManageStudents = ({
+    onDepartmentSelect,
+    onCoursesSelect,
+    title = "Manage Students",
+    subtitle = "Select a Department to view students",
+    icon: HeaderIcon = Users,
+    loadStudentsOnSelect = true,
+    allowManage = true,
+}) => {
 
     const { loading: studentsLoading, loadStudents } = useStudents();
 
@@ -26,13 +34,16 @@ export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
     const [deleting, setDeleting] = useState(false);
 
     const handleDepartmentClick = async (department) => {
-        // Courses hain -> students ki API nahi, sirf courses wali screen khulegi
         if (department.courses.length > 0) {
             onCoursesSelect(department.code);
             return;
         }
 
-        // Courses nahi hain -> seedha students load karke list screen kholo
+        if (!loadStudentsOnSelect) {
+            onDepartmentSelect(department.code);
+            return;
+        }
+
         try {
             await loadStudents(department.code);
             onDepartmentSelect(department.code);
@@ -63,20 +74,20 @@ export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
 
             {/* Page Heading */}
             <div className="mb-6 flex items-center gap-4 border-b border-[#f2b632] pb-3">
-                <Users
+                <HeaderIcon
                     size={38}
                     strokeWidth={2.5}
                     className="shrink-0 text-[#04204f]"
                 />
 
                 <h1 className="text-2xl font-bold text-[#04204f] sm:text-3xl">
-                    Manage Students
+                    {title}
                 </h1>
             </div>
 
             {/* Subtitle */}
             <p className="mb-6 text-lg font-semibold text-slate-500">
-                Select a Department to view students
+                {subtitle}
             </p>
 
             {loading ? (
@@ -112,7 +123,7 @@ export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
                                     loading={Boolean(studentsLoading[department.code])}
                                     deleting={deleting && toDelete?.code === department.code}
                                     onClick={() => handleDepartmentClick(department)}
-                                    onDelete={() => setToDelete(department)}
+                                    onDelete={allowManage ? () => setToDelete(department) : undefined}
                                 />
                             ))}
                         </div>
@@ -123,6 +134,7 @@ export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
                     )}
 
                     {/* Add Department */}
+                    {allowManage && (
                     <div className="mt-6 flex justify-end">
                         <button
                             type="button"
@@ -133,6 +145,7 @@ export const ManageStudents = ({ onDepartmentSelect, onCoursesSelect }) => {
                             Add Department
                         </button>
                     </div>
+                    )}
                 </>
             )}
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Navigate } from "react-router-dom";
+import { Settings } from "lucide-react";
 
 import { Sidebar, ADMIN_MENU } from "../components/Sidebar";
 import { AdminProfile } from "../pages/AdminProfile";
@@ -12,6 +13,7 @@ import { ManageTeachers } from "../components/ManageTeachers";
 import { DepartmentCourses } from "../components/DepartmentCourses";
 import { DepartmentStudents } from "../components/DepartmentStudents";
 import { StudentAttendanceDetails } from "../components/StudentAttendanceDetails";
+import { GateSettings } from "../components/GateSettings";
 import { DepartmentsProvider } from "../context/DepartmentsContext";
 
 // Page and URL mapping
@@ -28,10 +30,21 @@ const PAGE_ROUTES = {
     `/admin/students/${encodeURIComponent(department)}`,
   studentAttendanceDetails: "/admin/students/details",
   teachers: "/admin/teachers",
+
+  // Gate Settings
+  gateSettings: "/admin/gate-settings",
+  gateSettingsCourses: (department) =>
+    `/admin/gate-settings/courses/${encodeURIComponent(department)}`,
+  gateSettingsDetails: (department) =>
+    `/admin/gate-settings/${encodeURIComponent(department)}`,
 };
 
 // /admin/students/courses/BCA
 const COURSES_ROUTE_PATTERN = /^\/admin\/students\/courses\/([^/]+)$/;
+
+// /admin/gate-settings/courses/BCA  aur  /admin/gate-settings/BCA-AI
+const GATE_COURSES_ROUTE_PATTERN = /^\/admin\/gate-settings\/courses\/([^/]+)$/;
+const GATE_DETAILS_ROUTE_PATTERN = /^\/admin\/gate-settings\/([^/]+)$/;
 
 // sessionStorage keys 
 const STORAGE_KEYS = {
@@ -96,15 +109,33 @@ export const AdminLayout = () => {
     { semester: "", section: "" }
   );
 
-  // Courses screen ka department code seedha URL se aata hai
   const coursesMatch = location.pathname.match(COURSES_ROUTE_PATTERN);
   const courseDepartmentCode = coursesMatch
     ? decodeURIComponent(coursesMatch[1])
     : "";
 
+  // Gate Settings screens ke codes bhi seedha URL se aate hain (refresh-safe)
+  const gateCoursesMatch = location.pathname.match(GATE_COURSES_ROUTE_PATTERN);
+  const gateCoursesCode = gateCoursesMatch
+    ? decodeURIComponent(gateCoursesMatch[1])
+    : "";
+
+  const gateDetailsMatch = location.pathname.match(GATE_DETAILS_ROUTE_PATTERN);
+  const gateDetailsCode = gateDetailsMatch
+    ? decodeURIComponent(gateDetailsMatch[1])
+    : "";
+
   const getPageFromURL = () => {
     if (COURSES_ROUTE_PATTERN.test(location.pathname)) {
       return "departmentCourses";
+    }
+
+    if (GATE_COURSES_ROUTE_PATTERN.test(location.pathname)) {
+      return "gateSettingsCourses";
+    }
+
+    if (GATE_DETAILS_ROUTE_PATTERN.test(location.pathname)) {
+      return "gateSettingsDetails";
     }
 
     const departmentMatch = location.pathname.match(
@@ -188,6 +219,15 @@ export const AdminLayout = () => {
 
   const openCoursesOf = (code) => {
     handleNavigate("departmentCourses", { department: code });
+  };
+
+  // Gate Settings: department/course ka code hamesha explicitly pass hota hai
+  const openGateCoursesOf = (code) => {
+    handleNavigate("gateSettingsCourses", { department: code });
+  };
+
+  const openGateSettingsOf = (code) => {
+    handleNavigate("gateSettingsDetails", { department: code });
   };
 
   const renderPage = () => {
@@ -285,6 +325,45 @@ export const AdminLayout = () => {
             student={selectedStudent}
             onBack={handleBackFromStudentDetails}
             onStudentUpdate={setSelectedStudent}
+          />
+        );
+
+      // Gate Settings:
+      case "gateSettings":
+        return (
+          <ManageStudents
+            title="Gate Settings"
+            subtitle="Select a Department to manage gate settings"
+            icon={Settings}
+            loadStudentsOnSelect={false}
+            allowManage={false}
+            // Courses nahi -> seedha Gate Settings screen
+            onDepartmentSelect={openGateSettingsOf}
+            // Courses hain -> courses screen
+            onCoursesSelect={openGateCoursesOf}
+          />
+        );
+
+      case "gateSettingsCourses":
+        return (
+          <DepartmentCourses
+            department={gateCoursesCode}
+            parentLabel="Gate Settings"
+            subtitle="Select a Course to manage gate settings"
+            loadStudentsOnSelect={false}
+            allowManage={false}
+            onBack={() => handleNavigate("gateSettings")}
+            onCourseSelect={openGateSettingsOf}
+          />
+        );
+
+      case "gateSettingsDetails":
+        return (
+          <GateSettings
+            key={gateDetailsCode}
+            department={gateDetailsCode}
+            onBack={() => handleNavigate("gateSettings")}
+            onOpenCourses={openGateCoursesOf}
           />
         );
 
