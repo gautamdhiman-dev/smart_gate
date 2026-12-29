@@ -26,6 +26,11 @@ import {
 
 import { getDepartments } from "./department.controller.js";
 
+import {
+  getGateSettings,
+  updateGateSettings,
+} from "./gateSettings.controller.js";
+
 export default {
   adminLogin,
   studentLogin,
@@ -45,4 +50,6 @@ export default {
   getDepartments,
   updateStudentStatus,
   updateStudentDetails,
+  getGateSettings,
+  updateGateSettings,
 };
