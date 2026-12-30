@@ -26,7 +26,9 @@ export const Navbar = () => {
   const canScan = SCANNER_ROLES.includes(String(user?.role).toUpperCase());
 
   return (
-    <header className="relative z-10 flex h-[88px] w-full items-center justify-between border-b-2 border-[#f2b632] bg-[#04204f] px-5 sm:h-[104px] sm:px-10 lg:px-14">
+    // sticky top-0: scroll karne par navbar upar chipka rehta hai.
+    // z-50 mobile ke overlay (z-55) aur drawer (z-60) se neeche hai, taaki wo navbar ko dhak sakein.
+    <header className="sticky top-0 z-50 flex h-[88px] w-full items-center justify-between border-b-2 border-[#f2b632] bg-[#04204f] px-5 sm:h-[104px] sm:px-10 lg:px-14">
       {/* Logo */}
       <div
         className="flex cursor-pointer select-none items-center gap-4"

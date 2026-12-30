@@ -10,7 +10,6 @@ import {
   QrCode
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { Sidebar, STUDENT_MENU } from '../components/Sidebar';
 import { UserInfoCard } from '../components/UserInfoCard';
 import { QRCodeSVG } from "qrcode.react";
 
@@ -28,7 +27,7 @@ const OverviewCard = ({ icon: Icon, value, label, valueClass = "" }) => (
   </div>
 );
 
-const ProfileContent = () => {
+export const StudentProfile = () => {
   const { user } = useAuth();
 
   const name = user?.name || "—";
@@ -143,20 +142,6 @@ const ProfileContent = () => {
           </dl>
         </section>
       </div>
-    </div>
-  );
-};
-
-export const StudentProfile = () => {
-  return (
-    <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
-      <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-        <Sidebar items={STUDENT_MENU} />
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <ProfileContent />
-      </main>
     </div>
   );
 };

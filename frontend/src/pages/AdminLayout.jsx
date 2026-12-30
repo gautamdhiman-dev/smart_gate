@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation, Navigate } from "react-router-dom";
 import { Settings } from "lucide-react";
 
-import { Sidebar, ADMIN_MENU } from "../components/Sidebar";
+import { ResponsiveSidebar } from "../components/ResponsiveSidebar";
+import { ADMIN_MENU } from "../components/Sidebar";
 import { AdminProfile } from "../pages/AdminProfile";
 
 import { AddMembers } from "../components/AddMembers";
@@ -385,9 +386,7 @@ export const AdminLayout = () => {
     <DepartmentsProvider>
       <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
 
-        <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-          <Sidebar items={ADMIN_MENU} />
-        </aside>
+        <ResponsiveSidebar items={ADMIN_MENU} menuLabel="Admin Menu" />
 
         <main className="min-w-0 flex-1">
           {renderPage()}

@@ -38,7 +38,6 @@ export const ADMIN_MENU = [
 // student route paths
 export const STUDENT_MENU = [
   { label: "Profile", to: "/student/profile", icon: User },
-  { label: "Dashboard", to: "/student/dashboard", icon: BarChart3 },
   { label: "Attendance", to: "/student/attendance", icon: CalendarDays },
 ];
 
