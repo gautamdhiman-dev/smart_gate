@@ -11,7 +11,7 @@ export const markAttendance = async (req, res) => {
   }
 
   const [students] = await pool.execute(
-    `SELECT student_id, roll_number, name, is_active, late_allowance
+    `SELECT student_id, roll_number, name, is_active, late_allowance, department_id, course_id
     FROM students 
     WHERE barcode_id = ? 
     LIMIT 1`,
@@ -34,6 +34,23 @@ export const markAttendance = async (req, res) => {
     });
   }
 
+  const [gateSettings] = await pool.execute(
+    `SELECT late_entry_time 
+    FROM gate_settings
+    WHERE department_id = ?
+    AND ((? IS NULL AND course_id IS NULL)
+    OR course_id = ?)
+    LIMIT 1`,
+    [student.department_id, student.course_id, student.course_id],
+  );
+
+  if (gateSettings.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Gate settings not found for student's department and course",
+    });
+  }
+
   const now = new Date();
   const attendanceDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -50,7 +67,7 @@ export const markAttendance = async (req, res) => {
     hourCycle: "h23",
   }).format(now);
 
-  const lateTime = "09:10:00";
+  const lateTime = gateSettings[0].late_entry_time;
 
   // counting monthly late counts
   const yearMonth = attendanceDate.slice(0, 7);

@@ -62,4 +62,10 @@ router.patch(
   asyncHandler(controllers.updateStudentDetails),
 );
 
+router.get(
+  "/:rollNumber/today-status",
+  authMiddleware,
+  asyncHandler(controllers.getStudentTodayAttendanceStatus),
+);
+
 export default router;
