@@ -69,7 +69,7 @@ export const getGateSettings = async (req, res) => {
 
 export const updateGateSettings = async (req, res) => {
   const { department, course } = req.query;
-  const { updates } = req.body ?? {};
+  const  updates  = req.body?.updates ?? {};
 
   if (!department) {
     return res.status(400).json({
@@ -207,19 +207,64 @@ export const updateGateSettings = async (req, res) => {
     });
   }
 
-  const values = Object.values(updates);
+  const connection = await pool.getConnection();
 
-  const setClause = fields.map((field) => `${field} = ?`).join(", ");
+  try {
+    await connection.beginTransaction();
+    const values = Object.values(updates);
 
-  await pool.execute(
-    `UPDATE gate_settings
+    const setClause = fields.map((field) => `${field} = ?`).join(", ");
+
+    await connection.execute(
+      `UPDATE gate_settings
     SET ${setClause}
     WHERE gate_setting_id = ?`,
-    [...values, existingSettings[0].gate_setting_id],
-  );
+      [...values, existingSettings[0].gate_setting_id],
+    );
+    const allowanceFields = [
+      "distance_threshold_km",
+      "allowance_within_threshold",
+      "allowance_beyond_threshold",
+    ];
+    const shouldUpdateAllowances = fields.some((field) =>
+      allowanceFields.includes(field),
+    );
 
-  return res.status(200).json({
-    success: true,
-    message: "Gate settings updated successfully",
-  });
+    if (shouldUpdateAllowances) {
+      await connection.execute(
+        `UPDATE students s
+     JOIN gate_settings gs
+       ON gs.gate_setting_id = ?
+     SET s.late_allowance =
+       CASE
+         WHEN s.distance_from_college_km <= gs.distance_threshold_km
+         THEN gs.allowance_within_threshold
+         ELSE gs.allowance_beyond_threshold
+       END
+     WHERE s.department_id = ?
+     AND (
+       (? IS NULL AND s.course_id IS NULL)
+       OR s.course_id = ?
+     )`,
+        [
+          existingSettings[0].gate_setting_id,
+          selectedDepartment.department_id,
+          selectedDepartment.course_id,
+          selectedDepartment.course_id,
+        ],
+      );
+    }
+
+    await connection.commit();
+
+    return res.status(200).json({
+      success: true,
+      message: "Gate settings updated successfully",
+    });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };

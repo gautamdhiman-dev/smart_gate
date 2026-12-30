@@ -215,10 +215,15 @@ export const insertStudents = async (req, res) => {
 
   const [departments] = await pool.query(
     `SELECT d.department_id, d.department_code,
-    c.course_id, c.course_code
+    c.course_id, c.course_code,
+    gs.distance_threshold_km, gs.allowance_within_threshold, gs.allowance_beyond_threshold  
     FROM departments d
     LEFT JOIN courses c
-    on d.department_id = c.department_id`,
+    on d.department_id = c.department_id
+    LEFT JOIN gate_settings gs
+    ON d.department_id = gs.department_id
+    AND ((c.course_id IS NULL AND gs.course_id IS NULL)
+    OR c.course_id = gs.course_id)`,
   );
 
   const departmentMap = new Map();
@@ -228,8 +233,18 @@ export const insertStudents = async (req, res) => {
       departmentMap.set(row.department_code, {
         department_id: row.department_id,
         courses: new Map(),
+        settings: new Map(),
       });
     }
+
+    const department = departmentMap.get(row.department_code);
+    const courseKey = row.course_code ?? null;
+
+    department.settings.set(courseKey, {
+      distance_threshold_km: Number(row.distance_threshold_km),
+      allowance_within_threshold: row.allowance_within_threshold,
+      allowance_beyond_threshold: row.allowance_beyond_threshold,
+    });
 
     if (row.course_id !== null) {
       departmentMap
@@ -248,8 +263,19 @@ export const insertStudents = async (req, res) => {
       ? department.courses.get(student.course_code)
       : null;
 
+    const settings = department.settings.get(student.course_code ?? null);
+    if (!settings) {
+      throw new Error(
+        `Gate settings not found for ${student.department_code} - ${student.course_code ?? "No Course"}`,
+      );
+    }
+
+    const distance = Number(student.distance_from_college_km);
+
     const late_allowance =
-      Number(student.distance_from_college_km) > 10 ? 4 : 2;
+      distance <= settings.distance_threshold_km
+        ? settings.allowance_within_threshold
+        : settings.allowance_beyond_threshold;
 
     return [
       student.roll_number,
@@ -782,5 +808,59 @@ export const updateStudentDetails = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Student updated successfully",
+  });
+};
+
+export const getStudentTodayAttendanceStatus = async (req, res) => {
+  const { rollNumber } = req.params;
+
+  if (!rollNumber) {
+    return res.status(400).json({
+      success: false,
+      message: "Roll number is required",
+    });
+  }
+
+  const [students] = await pool.execute(
+    `SELECT student_id
+    FROM students
+    WHERE roll_number = ?
+    LIMIT 1`,
+    [rollNumber],
+  );
+
+  if (students.length === 0) {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  const [attendance] = await pool.execute(
+    `SELECT status
+    FROM attendance
+    WHERE attendance_date = ?  
+    AND student_id = ?
+    LIMIT 1`,
+    [today, students[0].student_id],
+  );
+
+  if (attendance.length === 0) {
+    return res.status(200).json({
+      success: true,
+      status: "",
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    status: attendance[0].status,
   });
 };
