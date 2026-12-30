@@ -774,10 +774,10 @@ export const StudentAttendanceDetails = ({
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
 
                     {/* Student Profile */}
-                    <div className="flex items-center gap-3 border-b border-slate-100 pb-4 xl:border-b-0 xl:border-r xl:pb-0 xl:pr-5">
+                    <div className="flex items-center gap-4 border-b border-slate-100 pb-4 xl:border-b-0 xl:border-r xl:pb-0 xl:pr-5">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#f2b632] bg-[#04204f]">
                             <UserRound size={29} className="text-white" />
                         </div>
@@ -796,7 +796,7 @@ export const StudentAttendanceDetails = ({
                     {/* Student Details */}
                     {isEditingStudent ? (
                         <form onSubmit={handleSaveStudent} noValidate>
-                            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
 
                                 <FormField label="Name" htmlFor="edit-name" error={formErrors.name}>
                                     <input
@@ -960,7 +960,7 @@ export const StudentAttendanceDetails = ({
                         <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
 
                             {/* Department */}
-                            <div className="min-w-0">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <GraduationCap size={15} />
                                     <span className="text-xs">Department</span>
@@ -973,7 +973,7 @@ export const StudentAttendanceDetails = ({
 
                             {/* Course (sirf tab dikhega jab student ka course ho) */}
                             {student?.course_code && (
-                                <div className="min-w-0">
+                                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                     <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                         <GraduationCap size={15} />
                                         <span className="text-xs">Course</span>
@@ -986,7 +986,7 @@ export const StudentAttendanceDetails = ({
                             )}
 
                             {/* Semester */}
-                            <div className="min-w-0">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <CalendarDays size={15} />
                                     <span className="text-xs">Semester</span>
@@ -1000,7 +1000,7 @@ export const StudentAttendanceDetails = ({
                             </div>
 
                             {/* Section */}
-                            <div className="min-w-0">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <UserRound size={15} />
                                     <span className="text-xs">Section</span>
@@ -1014,7 +1014,7 @@ export const StudentAttendanceDetails = ({
                             </div>
 
                             {/* Email */}
-                            <div className="min-w-0">
+                            <div className="col-span-2 min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 lg:col-span-1">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <Mail size={15} />
                                     <span className="text-xs">Email</span>
@@ -1026,7 +1026,7 @@ export const StudentAttendanceDetails = ({
                             </div>
 
                             {/* Phone */}
-                            <div className="min-w-0">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <Phone size={15} />
                                     <span className="text-xs">Phone</span>
@@ -1038,7 +1038,7 @@ export const StudentAttendanceDetails = ({
                             </div>
 
                             {/* Distance */}
-                            <div className="min-w-0">
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <MapPin size={15} />
                                     <span className="text-xs">Distance from College</span>
@@ -1052,7 +1052,7 @@ export const StudentAttendanceDetails = ({
                             </div>
 
                             {/* Account Status */}
-                            <div className="min-w-0">
+                            <div className="col-span-2 min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 lg:col-span-1">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <UserCheck size={15} />
                                     <span className="text-xs">Account Status</span>
@@ -1061,7 +1061,7 @@ export const StudentAttendanceDetails = ({
                                 {student?.is_active === undefined ? (
                                     <span className="text-sm text-slate-400">—</span>
                                 ) : (
-                                    <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex items-center justify-between gap-2">
                                         <span
                                             className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
                                                 ? "bg-green-50 text-green-700"
