@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { STUDENT_MENU } from "../components/Sidebar";
 import { ResponsiveSidebar } from "../components/ResponsiveSidebar";
-import { StudentProfile } from "./StudentProfile";
+import { StudentProfile } from "../pages/StudentProfile";
 import { StudentAttendanceDetails } from "../components/StudentAttendanceDetails";
 import { useAuth } from "../context/AuthContext";
 
@@ -107,12 +107,13 @@ export const StudentLayout = () => {
         return (
           <StudentAttendanceDetails
             student={student}
-            backLabel=""
+            backLabel="Back to Profile"
+            onBack={() => handleNavigate("profile")}
           />
         );
 
       default:
-        return <StudentProfile />;
+        return <StudentProfile onNavigate={handleNavigate} />;
     }
   };
 

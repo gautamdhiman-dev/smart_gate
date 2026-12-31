@@ -335,7 +335,7 @@ export const GateSettings = ({ department, onBack, onOpenCourses }) => {
 
         // if nothing changed, api will not be called
         if (Object.keys(updates).length === 0) {
-            toast.info("No changes to save.");
+            // toast.info("No changes to save.");
             cancelEditing();
             return;
         }

@@ -648,7 +648,7 @@ export const StudentAttendanceDetails = ({
 
         // Kuch badla hi nahi -> request nahi jaayegi
         if (Object.keys(updates).length === 0) {
-            toast.info("No changes to save.");
+            // toast.info("No changes to save.");
             cancelEditingStudent();
             return;
         }
