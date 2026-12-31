@@ -1,34 +1,93 @@
+import { useEffect, useState } from "react";
 import {
   Mail,
   Phone,
   GraduationCap,
   BarChart3,
-  BookOpen,
   CalendarCheck,
-  CalendarDays,
-  CalendarRange,
+  Clock,
+  ClipboardList,
+  ArrowRight,
+  LoaderCircle,
   QrCode
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { Sidebar, STUDENT_MENU } from '../components/Sidebar';
 import { UserInfoCard } from '../components/UserInfoCard';
 import { QRCodeSVG } from "qrcode.react";
 
+const API_BASE = "http://localhost:3000/api";
 
-const STATUS_COLOR = {
-  Present: "text-green-600",
-  Absent: "text-red-600",
+const getStatusView = (status) => {
+  switch (status) {
+    case "present":
+      return { label: "Present", valueClass: "text-green-600", isLate: false };
+    case "late":
+      return { label: "Present", valueClass: "text-green-600", isLate: true };
+    case "absent":
+      return { label: "Absent", valueClass: "text-red-600", isLate: false };
+    default:
+      return { label: "Not Marked", valueClass: "text-[#04204f]", isLate: false };
+  }
 };
 
-const OverviewCard = ({ icon: Icon, value, label, valueClass = "" }) => (
-  <div className="flex flex-col items-center justify-center rounded-xl border border-[#d6e3f5] bg-[#eaf2fd] px-3 py-5 text-center text-[#04204f]">
-    <Icon size={40} fill="currentColor" stroke="#eaf2fd" strokeWidth={1.5} />
-    <p className={`mt-3 text-2xl font-bold ${valueClass}`}>{value}</p>
-    <p className="mt-1 text-sm font-medium">{label}</p>
-  </div>
+const OverviewCard = ({
+  icon: Icon,
+  value,
+  label,
+  valueClass = "",
+  badge,
+  loading = false,
+}) => {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-[#d6e3f5] bg-[#eaf2fd] px-3 py-5 text-center text-[#04204f]">
+      <Icon size={40} fill="currentColor" stroke="#eaf2fd" strokeWidth={1.5} />
+
+      <p className={`mt-3 text-2xl font-bold ${valueClass}`}>
+        {loading ? (
+          <LoaderCircle
+            size={28}
+            className="mx-auto animate-spin"
+            aria-label="Loading"
+          />
+        ) : (
+          value
+        )}
+      </p>
+
+      {badge && !loading && (
+        <span className="mt-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700">
+          {badge}
+        </span>
+      )}
+
+      <p className="mt-1 text-sm font-medium">{label}</p>
+    </div>
+  );
+};
+
+const ActionTile = ({ icon: Icon, label, onClick, className = "" }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`group flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-[#f2b632] hover:shadow-md ${className}`}
+  >
+    <span className="flex h-16 w-16 items-center justify-center self-center rounded-full bg-slate-100 text-[#04204f]">
+      <Icon size={32} fill="currentColor" strokeWidth={1.5} />
+    </span>
+
+    <span className="mt-auto flex items-end justify-between gap-2 pt-4">
+      <span className="text-base font-semibold leading-snug text-[#04204f]">
+        {label}
+      </span>
+
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#04204f] text-white transition group-hover:bg-[#f2b632] group-hover:text-[#04204f]">
+        <ArrowRight size={18} />
+      </span>
+    </span>
+  </button>
 );
 
-const ProfileContent = () => {
+export const StudentProfile = ({ onNavigate }) => {
   const { user } = useAuth();
 
   const name = user?.name || "—";
@@ -36,14 +95,63 @@ const ProfileContent = () => {
   const semester = user?.semester || "—";
   const uid = user?.barcode_id || "";
 
-  const attendance = user?.attendance || {};
-  const todayStatus = attendance.todayStatus || "Not marked";
-  const percentage =
-    attendance.percentage != null ? `${attendance.percentage}%` : "—";
-  const monthValue =
-    attendance.monthPresent != null && attendance.monthTotal != null
-      ? `${attendance.monthPresent}/${attendance.monthTotal}`
-      : "—";
+  const rollNumber = user?.rollNumber ?? user?.roll_number;
+
+  /* ---------- Today's status (page khulte hi API se) ---------- */
+
+  const [todayStatus, setTodayStatus] = useState("");
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [statusError, setStatusError] = useState(false);
+
+  useEffect(() => {
+    if (!rollNumber) {
+      setStatusLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const loadTodayStatus = async () => {
+      try {
+        setStatusLoading(true);
+        setStatusError(false);
+
+        const response = await fetch(
+          `${API_BASE}/students/${encodeURIComponent(rollNumber)}/today-status`,
+          {
+            method: "GET",
+            credentials: "include",
+            signal: controller.signal,
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Unable to fetch today's status.");
+        }
+
+        setTodayStatus(String(data.status ?? "").toLowerCase());
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        console.error("Today Status Error:", err);
+        setStatusError(true);
+      } finally {
+        if (!controller.signal.aborted) {
+          setStatusLoading(false);
+        }
+      }
+    };
+
+    loadTodayStatus();
+
+    return () => controller.abort();
+  }, [rollNumber]);
+
+  const statusView = getStatusView(todayStatus);
+
+  const lateAllowance = user?.late_allowance ?? "—";
 
   const details = [
     { label: "Full Name", value: name },
@@ -102,23 +210,27 @@ const ProfileContent = () => {
             My Academic Overview
           </h2>
 
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-            <OverviewCard icon={BookOpen} value={semester} label="Current semester" />
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <OverviewCard
               icon={CalendarCheck}
-              value={todayStatus}
+              value={statusError ? "—" : statusView.label}
               label="Today's Status"
-              valueClass={STATUS_COLOR[todayStatus] || "text-[#04204f]"}
+              valueClass={statusError ? "text-[#04204f]" : statusView.valueClass}
+              badge={!statusError && statusView.isLate ? "Late" : null}
+              loading={statusLoading}
             />
+
             <OverviewCard
-              icon={CalendarDays}
-              value={percentage}
-              label="Attendance"
+              icon={Clock}
+              value={lateAllowance}
+              label="Late Allowance"
             />
-            <OverviewCard
-              icon={CalendarRange}
-              value={monthValue}
-              label="This Month (days present)"
+
+            <ActionTile
+              icon={ClipboardList}
+              label="Detailed Attendance"
+              className="col-span-2 sm:col-span-1"
+              onClick={() => onNavigate?.("attendance")}
             />
           </div>
         </section>
@@ -143,20 +255,6 @@ const ProfileContent = () => {
           </dl>
         </section>
       </div>
-    </div>
-  );
-};
-
-export const StudentProfile = () => {
-  return (
-    <div className="flex min-h-[calc(100vh-88px)] flex-col bg-white sm:min-h-[calc(100vh-104px)] md:flex-row">
-      <aside className="w-full shrink-0 md:w-64 lg:w-[270px]">
-        <Sidebar items={STUDENT_MENU} />
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <ProfileContent />
-      </main>
     </div>
   );
 };

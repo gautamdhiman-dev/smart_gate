@@ -239,7 +239,7 @@ export const AddMembers = ({
                             }}
                             onDragLeave={() => setIsDragging(false)}
                             onDrop={handleDrop}
-                            className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-4 text-center transition
+                            className={`flex h-[240px] flex-none flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-4 text-center transition md:h-auto md:min-h-0 md:flex-1
                             ${isDragging
                                     ? "border-[#f2b632] bg-amber-50"
                                     : "border-slate-300 hover:border-[#f2b632]"
@@ -256,15 +256,15 @@ export const AddMembers = ({
                                 onChange={(e) => handleFile(e.target.files[0])}
                             />
 
-                            <div className="relative mb-3">
+                            <div className="relative mb-2">
                                 <FileSpreadsheet
-                                    size={72}
+                                    size={56}
                                     strokeWidth={1.5}
-                                    className="text-slate-400 sm:h-20 sm:w-20"
+                                    className="text-slate-400 md:h-20 md:w-20"
                                 />
 
-                                <span className="absolute -bottom-1 -right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#04204f] text-white">
-                                    <Upload size={19} />
+                                <span className="absolute -bottom-1 -right-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#04204f] text-white md:h-9 md:w-9">
+                                    <Upload size={17} />
                                 </span>
                             </div>
 

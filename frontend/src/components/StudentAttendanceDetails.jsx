@@ -23,7 +23,7 @@ import {
 import { toast } from "react-toastify";
 
 import { useAuth } from "../context/AuthContext";
-import { useDepartments } from "../context/DepartmentsContext";
+import { useOptionalDepartments } from "../context/DepartmentsContext";
 import { useStudents } from "../context/StudentsContext";
 import { ConfirmDialog } from "./DepartmentDialogs";
 
@@ -49,6 +49,7 @@ const STATUS_LABELS = {
     absent: "Absent",
     not_allowed: "Not Allowed",
 };
+
 
 // "2026-11-30T18:30:00.000Z" -> "2026-12-01" (IST)
 const toISTDate = (isoString) => {
@@ -102,12 +103,13 @@ const getInitialMonth = (rollNumber) => {
 
             return new Date(y, m - 1, 1);
         }
-    } catch {
-        // ignore corrupted storage
+    } catch (e) {
+        console.log("Session data is not available ", e);
     }
 
     return new Date();
 };
+
 
 const LoadingState = ({ text = "Loading attendance...", minHeight = "min-h-[100px]" }) => (
     <div className={`flex ${minHeight} items-center justify-center gap-2 text-sm text-[#04204f]`}>
@@ -141,7 +143,6 @@ const SECTIONS = ["A", "B"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\d{10}$/;
 
-// Student object
 const toFormValues = (student) => ({
     name: String(student?.name ?? "").trim(),
     email: String(student?.email ?? "").trim(),
@@ -192,18 +193,19 @@ export const StudentAttendanceDetails = ({
     student,
     onBack,
     onStudentUpdate,
+    backLabel = "Back to Students",
 }) => {
     const { user } = useAuth();
     const isAdmin = ["HOD", "DIRECTOR"].includes(
         String(user?.role).toUpperCase()
     );
 
-    const { departments, loading: departmentsLoading } = useDepartments();
-    const { clearStudentsCache } = useStudents();
+    const departmentsContext = useOptionalDepartments();
+    const departments = departmentsContext?.departments ?? [];
+    const departmentsLoading = departmentsContext?.loading ?? false;
+    const clearStudentsCache = useStudents()?.clearStudentsCache;
 
     const rollNumber = student?.roll_number;
-
-    /* ---------- Month state (restored after refresh) ---------- */
 
     const [currentMonth, setCurrentMonth] = useState(() =>
         getInitialMonth(rollNumber)
@@ -231,12 +233,12 @@ export const StudentAttendanceDetails = ({
                 MONTH_STORAGE_KEY,
                 JSON.stringify({ roll: rollNumber, month: monthKey })
             );
-        } catch(e) {
+        } catch (e) {
             console.log('Error occur ', e)
         }
     }, [rollNumber, monthKey]);
 
-    /* ---------- Attendance API ---------- */
+    // Attendance API 
 
     const [attendanceData, setAttendanceData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -292,8 +294,6 @@ export const StudentAttendanceDetails = ({
 
     const retry = () => setReloadKey((key) => key + 1);
 
-    /* ---------- Derived data ---------- */
-
     const records = useMemo(() => {
         const list = attendanceData?.attendance ?? [];
 
@@ -334,7 +334,7 @@ export const StudentAttendanceDetails = ({
     const presentDays = summary?.present ?? countByStatus("present");
     const lateDays = summary?.late ?? countByStatus("late");
     const absentDays = summary?.absent ?? countByStatus("absent");
-    
+
     const totalDays = presentDays + lateDays + absentDays;
 
     const attendanceRate =
@@ -384,7 +384,7 @@ export const StudentAttendanceDetails = ({
     };
 
     /* ---------- Admin: Late allowed count ---------- */
-    
+
     const lateAllowedCount = student?.late_allowance;
 
     const [isEditingLate, setIsEditingLate] = useState(false);
@@ -435,7 +435,6 @@ export const StudentAttendanceDetails = ({
                 );
             }
 
-            // Parent ka student update karo (sessionStorage me bhi save ho jayega)
             onStudentUpdate?.({ ...student, late_allowance: value });
 
             toast.success("Late allowed count updated.");
@@ -473,13 +472,11 @@ export const StudentAttendanceDetails = ({
                 );
             }
 
-            // Naya status backend batata hai (agar nahi bheja to current ka ulta)
             const newStatus =
                 typeof data.is_active === "boolean"
                     ? data.is_active
                     : !student.is_active;
 
-            // Parent ka student update karo (sessionStorage me bhi save ho jayega)
             onStudentUpdate?.({ ...student, is_active: newStatus });
 
             toast.success(
@@ -501,7 +498,6 @@ export const StudentAttendanceDetails = ({
     const [formErrors, setFormErrors] = useState({});
     const [savingStudent, setSavingStudent] = useState(false);
 
-    // Chuna hua department -> uske courses course dropdown me aate hain
     const selectedDepartment = departments.find(
         (item) => item.code === studentForm.department_code
     );
@@ -530,7 +526,6 @@ export const StudentAttendanceDetails = ({
         setStudentForm((prev) => ({
             ...prev,
             department_code: value,
-            // Department badalte hi course reset; purane department par wapas aaye to purana course
             course_code: value === original.department_code ? original.course_code : "",
         }));
 
@@ -554,7 +549,6 @@ export const StudentAttendanceDetails = ({
             distance_from_college_km: studentForm.distance_from_college_km.trim(),
         };
 
-        // Sirf badli hui values `updates` me jaayengi
         const updates = {};
         const errors = {};
 
@@ -631,6 +625,7 @@ export const StudentAttendanceDetails = ({
             }
 
             if (departmentCourses.length > 0) {
+                // Department me courses hain -> course chunna zaroori
                 if (!form.course_code) {
                     errors.course_code = "Select a course.";
                 } else if (
@@ -641,6 +636,7 @@ export const StudentAttendanceDetails = ({
                     updates.course_code = form.course_code;
                 }
             } else if (courseChanged) {
+                // Naye department me course nahi -> purana course hata do
                 updates.course_code = null;
             }
         }
@@ -650,9 +646,9 @@ export const StudentAttendanceDetails = ({
             return;
         }
 
-        // to prevent request if nothing is changed
+        // Kuch badla hi nahi -> request nahi jaayegi
         if (Object.keys(updates).length === 0) {
-            toast.info("No changes to save.");
+            // toast.info("No changes to save.");
             cancelEditingStudent();
             return;
         }
@@ -739,8 +735,14 @@ export const StudentAttendanceDetails = ({
                     onClick={onBack}
                     className="mb-2 flex items-center gap-2 text-sm font-semibold text-[#04204f] transition hover:text-[#d99b00]"
                 >
-                    <ArrowLeft size={17} />
-                    Back to Students
+                    {
+                        backLabel && (
+                            <>
+                                <ArrowLeft size={17} />
+                                {backLabel}
+                            </>
+                        )
+                    }
                 </button>
 
                 <h1 className="text-xl font-bold text-[#04204f] sm:text-2xl">
@@ -772,10 +774,10 @@ export const StudentAttendanceDetails = ({
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 xl:grid-cols-[220px_minmax(0,1fr)]">
+                <div className="grid grid-cols-1 gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
 
                     {/* Student Profile */}
-                    <div className="flex items-center gap-3 border-b border-slate-100 pb-4 xl:border-b-0 xl:border-r xl:pb-0 xl:pr-5">
+                    <div className="flex items-center gap-4 border-b border-slate-100 pb-4 xl:border-b-0 xl:border-r xl:pb-0 xl:pr-5">
                         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#f2b632] bg-[#04204f]">
                             <UserRound size={29} className="text-white" />
                         </div>
@@ -794,7 +796,7 @@ export const StudentAttendanceDetails = ({
                     {/* Student Details */}
                     {isEditingStudent ? (
                         <form onSubmit={handleSaveStudent} noValidate>
-                            <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
 
                                 <FormField label="Name" htmlFor="edit-name" error={formErrors.name}>
                                     <input
@@ -955,142 +957,142 @@ export const StudentAttendanceDetails = ({
                             </div>
                         </form>
                     ) : (
-                    <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
 
-                        {/* Department */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <GraduationCap size={15} />
-                                <span className="text-xs">Department</span>
-                            </div>
-
-                            <p className="text-sm font-semibold text-[#04204f]">
-                                {student?.department_code || "—"}
-                            </p>
-                        </div>
-
-                        {/* course  */}
-                        {student?.course_code && (
-                            <div className="min-w-0">
+                            {/* Department */}
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                                 <div className="mb-1 flex items-center gap-1.5 text-slate-400">
                                     <GraduationCap size={15} />
-                                    <span className="text-xs">Course</span>
+                                    <span className="text-xs">Department</span>
                                 </div>
 
                                 <p className="text-sm font-semibold text-[#04204f]">
-                                    {student.course_code}
+                                    {student?.department_code || "—"}
                                 </p>
                             </div>
-                        )}
 
-                        {/* Semester */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <CalendarDays size={15} />
-                                <span className="text-xs">Semester</span>
-                            </div>
+                            {/* Course (sirf tab dikhega jab student ka course ho) */}
+                            {student?.course_code && (
+                                <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                    <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                        <GraduationCap size={15} />
+                                        <span className="text-xs">Course</span>
+                                    </div>
 
-                            <p className="text-sm font-semibold text-[#04204f]">
-                                {student?.semester
-                                    ? `Semester ${student.semester}`
-                                    : "—"}
-                            </p>
-                        </div>
-
-                        {/* Section */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <UserRound size={15} />
-                                <span className="text-xs">Section</span>
-                            </div>
-
-                            <p className="text-sm font-semibold text-[#04204f]">
-                                {student?.section
-                                    ? `Section ${student.section}`
-                                    : "—"}
-                            </p>
-                        </div>
-
-                        {/* Email */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <Mail size={15} />
-                                <span className="text-xs">Email</span>
-                            </div>
-
-                            <p className="break-all text-sm font-semibold text-[#04204f]">
-                                {student?.email || "—"}
-                            </p>
-                        </div>
-
-                        {/* Phone */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <Phone size={15} />
-                                <span className="text-xs">Phone</span>
-                            </div>
-
-                            <p className="text-sm font-semibold text-[#04204f]">
-                                {student?.phone || "—"}
-                            </p>
-                        </div>
-
-                        {/* Distance */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <MapPin size={15} />
-                                <span className="text-xs">Distance from College</span>
-                            </div>
-
-                            <p className="text-sm font-semibold text-[#04204f]">
-                                {student?.distance_from_college_km
-                                    ? `${student.distance_from_college_km} km`
-                                    : "—"}
-                            </p>
-                        </div>
-
-                        {/* Account Status */}
-                        <div className="min-w-0">
-                            <div className="mb-1 flex items-center gap-1.5 text-slate-400">
-                                <UserCheck size={15} />
-                                <span className="text-xs">Account Status</span>
-                            </div>
-
-                            {student?.is_active === undefined ? (
-                                <span className="text-sm text-slate-400">—</span>
-                            ) : (
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span
-                                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
-                                            ? "bg-green-50 text-green-700"
-                                            : "bg-red-50 text-red-600"
-                                            }`}
-                                    >
-                                        {student.is_active ? "Active" : "Inactive"}
-                                    </span>
-
-                                    {isAdmin && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                student.is_active
-                                                    ? setShowStatusConfirm(true)
-                                                    : toggleActiveStatus()
-                                            }
-                                            disabled={savingStatus}
-                                            className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                                        >
-                                            {savingStatus && (
-                                                <LoaderCircle size={12} className="animate-spin" />
-                                            )}
-                                            {student.is_active ? "Deactivate" : "Activate"}
-                                        </button>
-                                    )}
+                                    <p className="text-sm font-semibold text-[#04204f]">
+                                        {student.course_code}
+                                    </p>
                                 </div>
                             )}
-                        </div>
 
-                    </div>
+                            {/* Semester */}
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <CalendarDays size={15} />
+                                    <span className="text-xs">Semester</span>
+                                </div>
+
+                                <p className="text-sm font-semibold text-[#04204f]">
+                                    {student?.semester
+                                        ? `Semester ${student.semester}`
+                                        : "—"}
+                                </p>
+                            </div>
+
+                            {/* Section */}
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <UserRound size={15} />
+                                    <span className="text-xs">Section</span>
+                                </div>
+
+                                <p className="text-sm font-semibold text-[#04204f]">
+                                    {student?.section
+                                        ? `Section ${student.section}`
+                                        : "—"}
+                                </p>
+                            </div>
+
+                            {/* Email */}
+                            <div className="col-span-2 min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 lg:col-span-1">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <Mail size={15} />
+                                    <span className="text-xs">Email</span>
+                                </div>
+
+                                <p className="break-all text-sm font-semibold text-[#04204f]">
+                                    {student?.email || "—"}
+                                </p>
+                            </div>
+
+                            {/* Phone */}
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <Phone size={15} />
+                                    <span className="text-xs">Phone</span>
+                                </div>
+
+                                <p className="text-sm font-semibold text-[#04204f]">
+                                    {student?.phone || "—"}
+                                </p>
+                            </div>
+
+                            {/* Distance */}
+                            <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <MapPin size={15} />
+                                    <span className="text-xs">Distance from College</span>
+                                </div>
+
+                                <p className="text-sm font-semibold text-[#04204f]">
+                                    {student?.distance_from_college_km
+                                        ? `${student.distance_from_college_km} km`
+                                        : "—"}
+                                </p>
+                            </div>
+
+                            {/* Account Status */}
+                            <div className="col-span-2 min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3 lg:col-span-1">
+                                <div className="mb-1 flex items-center gap-1.5 text-slate-400">
+                                    <UserCheck size={15} />
+                                    <span className="text-xs">Account Status</span>
+                                </div>
+
+                                {student?.is_active === undefined ? (
+                                    <span className="text-sm text-slate-400">—</span>
+                                ) : (
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span
+                                            className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${student.is_active
+                                                ? "bg-green-50 text-green-700"
+                                                : "bg-red-50 text-red-600"
+                                                }`}
+                                        >
+                                            {student.is_active ? "Active" : "Inactive"}
+                                        </span>
+
+                                        {isAdmin && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    student.is_active
+                                                        ? setShowStatusConfirm(true)
+                                                        : toggleActiveStatus()
+                                                }
+                                                disabled={savingStatus}
+                                                className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-[#04204f] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                                {savingStatus && (
+                                                    <LoaderCircle size={12} className="animate-spin" />
+                                                )}
+                                                {student.is_active ? "Deactivate" : "Activate"}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                        </div>
                     )}
                 </div>
             </div>

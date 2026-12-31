@@ -7,9 +7,9 @@ import { ForgotPass } from "./pages/ForgotPass";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AdminLayout } from "./pages/AdminLayout";
 import { TeacherProfile } from "./pages/TeacherProfile";
-import { StudentProfile } from "./pages/StudentProfile";
 import { StudentsProvider } from "./context/StudentsContext";
 import { ToastContainer, Slide } from "react-toastify";
+import { StudentLayout } from "./pages/StudentLayout";
 import {
   CircleCheck,
   CircleX,
@@ -77,10 +77,10 @@ function App() {
         />
 
         <Route
-          path="/student/profile"
+          path="/student/*"
           element={
             <ProtectedRoute roles={["STUDENT"]}>
-              <StudentProfile />
+              <StudentLayout />
             </ProtectedRoute>
           }
         />

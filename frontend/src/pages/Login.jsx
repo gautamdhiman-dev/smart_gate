@@ -124,7 +124,7 @@ export const Login = () => {
                 closeOnClick
                 pauseOnHover
                 draggable
-                className="!w-[380px] !max-w-[90vw]"
+                className="!left-0 !right-0 !mx-auto !w-[calc(100vw-24px)] !max-w-[380px] !transform-none"
                 toastClassName="!bg-[#f8f9fb] !text-[#04204f] !border-2 !border-[#f2b632] !rounded-xl !shadow-lg !min-h-[64px] !px-4 !py-3"
                 bodyClassName="!m-0 !p-0 !text-[15px] !font-medium"
                 progressClassName="!bg-[#f2b632] !h-[3px]"

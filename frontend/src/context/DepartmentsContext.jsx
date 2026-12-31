@@ -46,7 +46,6 @@ export const DepartmentsProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    // silent = true: add/remove ke baad list chupchaap refresh (spinner nahi)
     const loadDepartments = useCallback(async ({ silent = false, signal } = {}) => {
         try {
             if (!silent) {
@@ -169,7 +168,6 @@ export const DepartmentsProvider = ({ children }) => {
             addCourse,
             removeCourse,
         }),
-
         [departments, loading, error, allCodes, findDepartment, loadDepartments]
     );
 
@@ -179,6 +177,8 @@ export const DepartmentsProvider = ({ children }) => {
         </DepartmentsContext.Provider>
     );
 };
+
+export const useOptionalDepartments = () => useContext(DepartmentsContext);
 
 export const useDepartments = () => {
     const context = useContext(DepartmentsContext);
