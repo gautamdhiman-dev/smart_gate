@@ -149,6 +149,8 @@ export const studentLogin = async (req, res) => {
       section: student.section,
       distanceFromCollege: student.distance_from_college_km,
       role: "STUDENT",
+      barcode_id: student.barcode_id,
+      late_allowance: student.late_allowance,
     },
     env.JWT_SECRET,
     { expiresIn: "8h" },
