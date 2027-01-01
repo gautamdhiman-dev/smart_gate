@@ -25,7 +25,13 @@ import {
   getMonthlyAttendanceSummary,
 } from "./attendance.controller.js";
 
-import { getDepartments } from "./department.controller.js";
+import {
+  getDepartments,
+  createDepartment,
+  createCourse,
+  deleteCourse,
+  deleteDepartment
+} from "./department.controller.js";
 
 import {
   getGateSettings,
@@ -54,4 +60,8 @@ export default {
   getGateSettings,
   updateGateSettings,
   getStudentTodayAttendanceStatus,
+  createDepartment,
+  createCourse,
+  deleteCourse,
+  deleteDepartment
 };
