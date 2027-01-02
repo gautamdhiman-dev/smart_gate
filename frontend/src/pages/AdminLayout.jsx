@@ -8,7 +8,7 @@ import { AdminProfile } from "../pages/AdminProfile";
 
 import { AddMembers } from "../components/AddMembers";
 import { AdminDashboard } from "../components/AdminDashboard";
-import { AdminSettings } from "../components/AdminSettings";
+// import { AdminSettings } from "../components/AdminSettings";
 import { ManageStudents } from "../components/ManageStudents";
 import { ManageTeachers } from "../components/ManageTeachers";
 import { DepartmentCourses } from "../components/DepartmentCourses";
@@ -16,6 +16,7 @@ import { DepartmentStudents } from "../components/DepartmentStudents";
 import { StudentAttendanceDetails } from "../components/StudentAttendanceDetails";
 import { GateSettings } from "../components/GateSettings";
 import { DepartmentsProvider } from "../context/DepartmentsContext";
+import { GateLogs } from "../components/GateLogs";
 
 // Page and URL mapping
 const PAGE_ROUTES = {
@@ -23,7 +24,7 @@ const PAGE_ROUTES = {
   addStudents: "/admin/students-bulk-upload",
   addTeachers: "/admin/teachers-bulk-upload",
   dashboard: "/admin/dashboard",
-  settings: "/admin/settings",
+  // settings: "/admin/settings",
   students: "/admin/students",
   departmentCourses: (department) =>
     `/admin/students/courses/${encodeURIComponent(department)}`,
@@ -33,6 +34,7 @@ const PAGE_ROUTES = {
   teachers: "/admin/teachers",
 
   // Gate Settings
+  gateLogs: "/admin/gate-logs",
   gateSettings: "/admin/gate-settings",
   gateSettingsCourses: (department) =>
     `/admin/gate-settings/courses/${encodeURIComponent(department)}`,
@@ -258,12 +260,12 @@ export const AdminLayout = () => {
           />
         );
 
-      case "settings":
-        return (
-          <AdminSettings
-            onBack={() => handleNavigate("profile")}
-          />
-        );
+      // case "settings":
+      //   return (
+      //     <AdminSettings
+      //       onBack={() => handleNavigate("profile")}
+      //     />
+      //   );
 
       case "students":
         return (
@@ -344,6 +346,11 @@ export const AdminLayout = () => {
             onCoursesSelect={openGateCoursesOf}
           />
         );
+
+      case "gateLogs":
+        return (
+          <GateLogs/>
+        )
 
       case "gateSettingsCourses":
         return (

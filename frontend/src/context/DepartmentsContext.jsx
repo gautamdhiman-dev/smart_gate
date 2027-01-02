@@ -58,6 +58,8 @@ export const DepartmentsProvider = ({ children }) => {
                 signal,
             });
 
+            // console.log("dapartment data is: ", data);
+
             setDepartments(normalizeDepartments(data.departments));
         } catch (err) {
             if (err.name === "AbortError") return;
@@ -82,19 +84,43 @@ export const DepartmentsProvider = ({ children }) => {
         return () => controller.abort();
     }, [loadDepartments]);
 
-    /* ---------- Add / Remove ---------- */
+    const getDepartmentId = (departmentCode) => {
+        const department = departments.find((item) => item.code === departmentCode);
+
+        if (department?.id == null) {
+            throw new Error("Department not found.");
+        }
+
+        return department.id;
+    };
+
+    const getCourseId = (departmentCode, courseCode) => {
+        const department = departments.find((item) => item.code === departmentCode);
+        const course = department?.courses.find((item) => item.code === courseCode);
+
+        if (course?.id == null) {
+            throw new Error("Course not found.");
+        }
+
+        return course.id;
+    };
 
     const addDepartment = async ({ code, courseName }) => {
         await request(DEPARTMENTS_API, {
             method: "POST",
-            body: JSON.stringify({ code, courseName }),
+            body: JSON.stringify({
+                department_name: courseName,
+                department_code: code,
+            }),
         });
 
         await loadDepartments({ silent: true });
     };
 
     const removeDepartment = async (code) => {
-        await request(`${DEPARTMENTS_API}/${encodeURIComponent(code)}`, {
+        const departmentId = getDepartmentId(code);
+
+        await request(`${DEPARTMENTS_API}/${encodeURIComponent(departmentId)}`, {
             method: "DELETE",
         });
 
@@ -102,11 +128,16 @@ export const DepartmentsProvider = ({ children }) => {
     };
 
     const addCourse = async (departmentCode, { code, courseName }) => {
+        const departmentId = getDepartmentId(departmentCode);
+
         await request(
-            `${DEPARTMENTS_API}/${encodeURIComponent(departmentCode)}/courses`,
+            `${DEPARTMENTS_API}/${encodeURIComponent(departmentId)}/courses`,
             {
                 method: "POST",
-                body: JSON.stringify({ code, courseName }),
+                body: JSON.stringify({
+                    course_name: courseName,
+                    course_code: code,
+                }),
             }
         );
 
@@ -114,8 +145,10 @@ export const DepartmentsProvider = ({ children }) => {
     };
 
     const removeCourse = async (departmentCode, courseCode) => {
+        const courseId = getCourseId(departmentCode, courseCode);
+
         await request(
-            `${DEPARTMENTS_API}/${encodeURIComponent(departmentCode)}/courses/${encodeURIComponent(courseCode)}`,
+            `${DEPARTMENTS_API}/courses/${encodeURIComponent(courseId)}`,
             { method: "DELETE" }
         );
 
