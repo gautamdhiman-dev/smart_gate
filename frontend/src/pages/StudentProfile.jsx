@@ -20,11 +20,11 @@ const API_BASE = "http://localhost:3000/api";
 const getStatusView = (status) => {
   switch (status) {
     case "present":
-      return { label: "Present", valueClass: "text-green-600", isLate: false };
+      return { label: "PRESENT", valueClass: "text-green-600", isLate: false };
     case "late":
-      return { label: "Present", valueClass: "text-green-600", isLate: true };
+      return { label: "PRESENT", valueClass: "text-green-600", isLate: true };
     case "absent":
-      return { label: "Absent", valueClass: "text-red-600", isLate: false };
+      return { label: "ABSENT", valueClass: "text-red-600", isLate: false };
     default:
       return { label: "Not Marked", valueClass: "text-[#04204f]", isLate: false };
   }

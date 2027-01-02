@@ -28,11 +28,11 @@ export const ADMIN_MENU = [
     label: "Smart Gate",
     icon: DoorOpen,
     children: [
-      { label: "Gate Logs", to: "/admin/smart-gate/logs" },
+      { label: "Gate Logs", to: "/admin/gate-logs" },
       { label: "Gate Settings", to: "/admin/gate-settings" },
     ],
   },
-  { label: "Settings", to: "/admin/settings", icon: Settings },
+  // { label: "Settings", to: "/admin/settings", icon: Settings },
 ];
 
 // student route paths

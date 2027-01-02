@@ -437,7 +437,7 @@ export const StudentAttendanceDetails = ({
 
             onStudentUpdate?.({ ...student, late_allowance: value });
 
-            toast.success("Late allowed count updated.");
+            // toast.success("Late allowed count updated.");
             cancelEditingLate();
         } catch (err) {
             console.error("Late Allowed Update Error:", err);
